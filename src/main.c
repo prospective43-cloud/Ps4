@@ -90,7 +90,8 @@ static void draw_home(int tick,int page){
  panel(420,616,448,270,PANEL,CYAN);rect(420,616,448,5,CYAN);txt("01 / INTELLIGENCE",456,654,2,CYAN);txt("AI STUDIO",456,710,3,WHITE);txt("Cloud chat, model choice",456,762,2,MUTED);txt("and saved conversations.",456,794,2,MUTED);
  panel(892,616,448,270,PANEL,PURPLE);rect(892,616,448,5,PURPLE);txt("02 / SOUND",928,654,2,PURPLE);txt("WAVE MUSIC",928,710,3,WHITE);txt("Discover streams and keep",928,762,2,MUTED);txt("your playlists in one place.",928,794,2,MUTED);
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
- txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA 6.1 / EVOLVED EDITION",1530,956,1,MUTED);
+ panel(1364,900,494,58,PANEL2,LINE);txt(nexus_status,1390,910,1,nexus_status[0]=='N'?GREEN:PINK);char stats[96];snprintf(stats,sizeof(stats),"AI %d  MEM %d  WAVE %d  MIX %d",nexus_chats,nexus_memories,nexus_tracks,nexus_playlists);txt(stats,1390,934,1,WHITE);
+ txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA NEXUS 6.2",1530,980,1,MUTED);
 }
 
 static const char *TRACKS[][2]={
@@ -137,6 +138,31 @@ static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
 static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
+static int nexus_chats=0,nexus_memories=0,nexus_tracks=0,nexus_playlists=0;
+static char nexus_status[48]="NOT SYNCED";
+static int json_int_field(const char *json,const char *field){
+ char key[64];snprintf(key,sizeof(key),"\"%s\":",field);
+ const char *p=strstr(json,key);if(!p)return 0;p+=strlen(key);
+ while(*p==' ')p++;return (*p>='0'&&*p<='9')?atoi(p):0;
+}
+static void sync_nexus(void){
+ mkdir("/data/nova",0777);
+ char base[256]={0},token[512]={0},url[320]={0},reply[4096]={0};int code=0;
+ FILE *fp=fopen("/data/nova/backend.url","r");
+ if(!fp){strncpy(nexus_status,"BACKEND URL MISSING",sizeof(nexus_status)-1);return;}
+ if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(nexus_status,"BACKEND URL EMPTY",sizeof(nexus_status)-1);return;}fclose(fp);
+ base[strcspn(base,"\r\n")]=0;if(!base[0]){strncpy(nexus_status,"BACKEND URL EMPTY",sizeof(nexus_status)-1);return;}
+ fp=fopen("/data/nova/backend.token","r");
+ if(!fp){strncpy(nexus_status,"DEVICE TOKEN MISSING",sizeof(nexus_status)-1);return;}
+ if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(nexus_status,"DEVICE TOKEN EMPTY",sizeof(nexus_status)-1);return;}fclose(fp);
+ token[strcspn(token,"\r\n")]=0;
+ snprintf(url,sizeof(url),"%s%sapi/overview",base,(base[strlen(base)-1]=='/')?"":"/");
+ int r=nova_net_get_auth(url,token,reply,sizeof(reply),&code);
+ if(r!=0||code!=200){snprintf(nexus_status,sizeof(nexus_status),"LINK ERROR HTTP %d",code);return;}
+ nexus_chats=json_int_field(reply,"conversations");nexus_memories=json_int_field(reply,"memories");
+ nexus_tracks=json_int_field(reply,"savedTracks");nexus_playlists=json_int_field(reply,"playlists");
+ strncpy(nexus_status,"NEXUS ONLINE",sizeof(nexus_status)-1);
+}
 static char native_prompt[256]="";
 static size_t native_prompt_len=0;
 static int native_key=0;
@@ -239,14 +265,15 @@ static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
  panel(54,142,1180,760,PANEL,PURPLE);txt("YOUR SOUNDTRACK",100,188,3,WHITE);panel(100,260,350,350,(RGB){28,14,54},PURPLE);
  for(int i=0;i<7;i++){int q=i*22;rect(130+q,290+q,290-q*2,290-q*2,(i&1)?PURPLE:PINK);}
- txt("YOUTUBE",530,290,2,CYAN);txt("MUSIC",530,342,4,WHITE);txt("PROVIDER: NOT CONNECTED",530,414,2,PINK);
- txt("Search, playback and queue need an authorized",530,490,2,MUTED);txt("OFFICIAL PLAYER: OPEN WEB / PLAYER.HTML.",530,526,2,MUTED);
+ txt("YOUTUBE",530,290,2,CYAN);txt("MUSIC",530,342,4,WHITE);txt("PHONE-LINKED PLAYER",530,414,2,CYAN);
+ txt("Playback runs in the official YouTube companion.",530,490,2,MUTED);txt("NATIVE PS4 AUDIO ROUTING IS NOT AVAILABLE YET.",530,526,2,PINK);
+ char waveStats[100];snprintf(waveStats,sizeof(waveStats),"SAVED TRACKS: %d    PLAYLISTS: %d",nexus_tracks,nexus_playlists);txt(waveStats,530,566,1,WHITE);
  panel(530,610,590,82,PANEL2,CYAN);txt("CONNECT PROVIDER",560,638,2,WHITE);
  panel(100,690,1020,140,PANEL2,LINE);txt("PLAYER CONTROLS",140,720,1,CYAN);txt("PREVIOUS   PLAY / PAUSE   NEXT",140,770,2,WHITE);
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MIX",1320,190,3,WHITE);txt("ARTIST SHORTCUTS",1320,260,1,CYAN);
  const char *a[]={"EMINEM","RIHANNA","THE WEEKND","LINKIN PARK","DAFT PUNK"};
  for(int i=0;i<5;i++){int y=320+i*92;panel(1310,y,490,68,PANEL2,i==selected_row?PURPLE:LINE);txt(a[i],1340,y+24,2,i==selected_row?WHITE:MUTED);}
- txt("OPEN WEB / PLAYER.HTML FOR YOUTUBE PLAYBACK",80,960,2,PINK);
+ txt("PHONE PLAYER: OPEN NOVA BACKEND /PLAYER",80,960,2,PINK);txt("R1 ON HOME: SYNC NEXUS STATUS",80,988,1,MUTED);
 }
 static void draw_library32(int t){
  nova_header("LIBRARY / YOUR COLLECTION",t);
@@ -266,7 +293,7 @@ int main(){
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
  int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
- int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;selected_row=0;
+ int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;selected_row=0;sync_nexus();
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
   uint32_t b=d.buttons,pressed=b&~previous;previous=b;
@@ -274,6 +301,7 @@ int main(){
   if(!opened){
    if(pressed&ORBIS_PAD_BUTTON_LEFT)page=(page+4)%5;
    if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
+   if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
    if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
    if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
    if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
