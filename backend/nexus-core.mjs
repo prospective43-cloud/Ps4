@@ -8,9 +8,9 @@ const STOP_WORDS = new Set([
 
 function memoryTokens(value) {
   return String(value || "").normalize("NFKC").toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
     .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
-    .split(/[^\\p{L}\\p{N}]+/u)
+    .split(/[^\p{L}\p{N}]+/u)
     .map(word => {
       if (word.startsWith("ال") && word.length > 4) word = word.slice(2);
       if (word.length > 4 && word.endsWith("s")) word = word.slice(0, -1);
