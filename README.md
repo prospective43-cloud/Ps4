@@ -36,7 +36,7 @@ The Wave companion uses YouTube's official embedded player. It does not extract 
 7. Configure `NOVA_CORS_ORIGINS` with the exact origins hosting your companion pages. `*` is supported for non-cookie Bearer-token clients; use an explicit allowlist for production.
 8. Run `npm start` from `backend/`.
 
-Never put `AI_API_KEY` in the browser page, GitHub repository, or PS4 PKG. The backend expects `Authorization: Bearer NOVA_TOKEN` for API routes. The JSON store is access-restricted at the file level but is not encrypted at rest by this starter implementation; use encrypted persistent storage on the host for sensitive memories.
+Never put `AI_API_KEY` in the browser page, GitHub repository, or PS4 PKG. The phone administrator uses `Authorization: Bearer NOVA_TOKEN`; paired PS4 devices receive separate revocable tokens. The backend expects a Bearer token for protected API routes. The JSON store is access-restricted at the file level but is not encrypted at rest by this starter implementation; use encrypted persistent storage on the host for sensitive memories.
 
 Before deployment, run `npm test` inside `backend/` to validate memory ranking, context compaction and media-library input normalization. The CI workflow also parses the inline JavaScript in both companion pages.\n\n## Use the companions
 
