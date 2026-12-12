@@ -54,6 +54,10 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/memory" && req.method==="GET"){
       const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
     }
+    if(url.pathname.startsWith("/api/conversations/") && req.method==="GET"){
+      const id=url.pathname.split("/").pop(); const s=await loadStore(); const c=s.conversations.find(x=>x.id===id);
+      return c?json(res,200,c):json(res,404,{error:"Conversation not found"});
+    }
     if(url.pathname==="/api/memory" && req.method==="POST"){
       const b=await body(req); if(typeof b.text!=="string" || !b.text.trim()) return json(res,400,{error:"Memory text is required"});
       const s=await loadStore(); const item={id:randomUUID(),text:b.text.trim().slice(0,4000),category:String(b.category||"note").slice(0,40),createdAt:new Date().toISOString()};
@@ -75,7 +79,10 @@ const server=http.createServer(async(req,res)=>{
       if(!upstream.ok) return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
       const answer=data.choices?.[0]?.message?.content;
       if(typeof answer!=="string") return json(res,502,{error:"AI provider returned no message"});
-      const conv={id:b.conversationId||randomUUID(),title:messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:[...messages,{role:"assistant",content:answer}]};
+      const id=b.conversationId||randomUUID();
+      const previous=s.conversations.find(c=>c.id===id);
+      const combined=[...(previous?.messages||[]),...messages,{role:"assistant",content:answer}].slice(-200);
+      const conv={id,title:previous?.title||messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:combined};
       s.conversations=[conv,...s.conversations.filter(c=>c.id!==conv.id)].slice(0,100); await saveStore(s);
       return json(res,200,{id:conv.id,answer,model:AI_MODEL});
     }
