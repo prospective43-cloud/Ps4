@@ -143,7 +143,9 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/models"&&req.method==="GET")return json(res,200,{models:await availableModels()});
     if(rateLimited(req)) return json(res,429,{error:"Rate limit reached. Wait a minute and retry."});
     if(url.pathname==="/api/memory" && req.method==="GET"){
-      const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
+      const s=await loadStore();const q=(url.searchParams.get("q")||"").trim().toLowerCase();
+      const memories=q?s.memories.filter(m=>(String(m.text||"")+" "+String(m.category||"")).toLowerCase().includes(q)):s.memories;
+      return json(res,200,{memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
     }
     if(url.pathname.startsWith("/api/conversations/") && req.method==="GET"){
       const id=decodeURIComponent(url.pathname.slice("/api/conversations/".length));const s=await loadStore();const c=s.conversations.find(x=>x.id===id);
