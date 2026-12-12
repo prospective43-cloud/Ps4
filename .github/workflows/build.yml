@@ -25,6 +25,8 @@ jobs:
           node --check nexus-core.mjs
           node --check pairing-core.mjs
           node --check discovery.mjs
+          bash -n start-termux.sh
+          test -s nova.env.example
           npm test
           cd ..
           test -s web/ai.html
