@@ -207,7 +207,7 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
 static void open_youtube_on_ps4(void){
  char url[512]="https://www.youtube.com/";
  FILE *fp=fopen("/data/nova/youtube.url","r");
- if(fp){if(fgets(url,sizeof(url),fp))url[strcspn(url,"\\r\\n")]=0;fclose(fp);}
+ if(fp){if(fgets(url,sizeof(url),fp))url[strcspn(url,"\r\n")]=0;fclose(fp);}
  if(!url[0]){strncpy(network_status,"YOUTUBE URL EMPTY",sizeof(network_status)-1);return;}
  sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
  boot_mark("launching PS4 system browser");
