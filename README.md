@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current release: 6.2 / NOVA NEXUS
+## Current release: 6.3 / NOVA LINK
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
@@ -17,7 +17,7 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
 - `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library and named playlists synced to the backend.
-- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, and authenticated Wave library/playlist APIs.
+- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
 
 ## Important architecture boundary
 
@@ -71,3 +71,11 @@ The GitHub Actions workflow also validates backend JavaScript syntax and validat
 
 ## Security
 Never commit API keys, passwords, private tokens, or personal credentials to this repository or to a PKG.
+
+## NOVA LINK pairing
+- The phone dashboard creates a cryptographically random six-digit code valid for three minutes and one successful use.
+- The PS4 claims the code over the local backend connection. The server issues a random 256-bit device token and stores only its SHA-256 hash.
+- Pairing attempts are rate-limited by source IP and the active code has a bounded number of failed attempts.
+- The phone dashboard lists paired devices and can revoke their access. Revocation takes effect on the next authenticated request.
+- The backend URL still has to be configured once at `/data/nova/backend.url`; pairing removes the need to copy the long access token to the console. Keep the backend on a trusted LAN and do not expose it publicly.
+- Pairing codes are held in server memory. Restarting the backend invalidates any active code; generate a new one.
