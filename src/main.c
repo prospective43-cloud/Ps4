@@ -33,13 +33,13 @@ static OrbisKernelEqueue queue=0;
 static uint32_t px(RGB c){ return 0x80000000u|((uint32_t)c.r<<16)|((uint32_t)c.g<<8)|c.b; }
 static void rect(int x,int y,int w,int h,RGB c){
  if(x<0){w+=x;x=0;} if(y<0){h+=y;y=0;} if(x+w>W)w=W-x; if(y+h>H)h=H-y; if(w<=0||h<=0)return;
- uint32_t v=px(c), *p=(uint32_t*)fb[active];
- for(int yy=0;yy<h;yy++){uint32_t *r=p+(y+yy)*W+x;for(int xx=0;xx<w;xx++)r[xx]=v;}
+ uint32_t v=px(c);uint64_t pair=((uint64_t)v<<32)|v;uint32_t *p=(uint32_t*)fb[active];
+ for(int yy=0;yy<h;yy++){uint32_t *r=p+(y+yy)*W+x;int xx=0;for(;xx+1<w;xx+=2)((uint64_t*)r)[xx/2]=pair;if(xx<w)r[xx]=v;}
 }
 static void line(int x,int y,int w,int h,RGB c){rect(x,y,w,h,c);}
 static int glyph(char c){ if(c>='a'&&c<='z')c-=32; if(c>='A'&&c<='Z')return c-'A'; if(c>='0'&&c<='9')return 26+c-'0'; return -1; }
 static void txt(const char*s,int x,int y,int scale,RGB c){
- for(;*s;s++,x+=6*scale){int g=glyph(*s);if(g>=0){for(int col=0;col<5;col++){uint8_t bits=FONT[g][col];for(int row=0;row<7;row++)if(bits&(1u<<row))rect(x+col*scale,y+row*scale,scale,scale,c);}}
+ for(;*s;s++,x+=6*scale){int g=glyph(*s);if(g>=0){for(int col=0;col<5;col++){uint8_t bits=FONT[g][col];int row=0;while(row<7){while(row<7&&!(bits&(1u<<row)))row++;int begin=row;while(row<7&&(bits&(1u<<row)))row++;if(row>begin)rect(x+col*scale,y+begin*scale,scale,(row-begin)*scale,c);}}}
  else if(*s=='.')rect(x+2*scale,y+6*scale,scale,scale,c);else if(*s=='-')rect(x+1*scale,y+3*scale,4*scale,scale,c);else if(*s==':'){rect(x+2*scale,y+2*scale,scale,scale,c);rect(x+2*scale,y+6*scale,scale,scale,c);} }
 }
 static void panel(int x,int y,int w,int h,RGB c,RGB edge){rect(x,y,w,h,c);rect(x,y,w,2,edge);rect(x,y+h-2,w,2,edge);rect(x,y,2,h,edge);rect(x+w-2,y,2,h,edge);}
