@@ -27,7 +27,7 @@ function rateLimited(req) {
 
 const json = (res, status, data) => {
   const body = JSON.stringify(data);
-  res.writeHead(status, {"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(body),"cache-control":"no-store","access-control-allow-origin":"*"});
+  res.writeHead(status, {"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(body),"cache-control":"no-store"});
   res.end(body);
 };
 const safeEqual = (a,b) => {
@@ -56,7 +56,7 @@ async function saveStore(store) {
   await rename(temp,STORE);
 }
 const server=http.createServer(async(req,res)=>{
-  if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,DELETE,OPTIONS","access-control-allow-headers":"content-type,authorization"});return res.end();}
+  if(req.method==="OPTIONS"){res.writeHead(204,{"allow":"GET,POST,DELETE,OPTIONS"});return res.end();}
   const url=new URL(req.url,"http://localhost");
   try {
     const remote=req.socket.remoteAddress||"";
