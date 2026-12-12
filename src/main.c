@@ -122,7 +122,7 @@ static void draw_music(int tick){
  txt("UP NEXT",1270,270,2,CYAN);
  for(int i=0;i<5;i++){int k=(track_index+i+1)%6;int yy=340+i*94;rect(1270,yy-18,520,1,LINE);txt(TRACKS[k][0],1290,yy,2,WHITE);txt(TRACKS[k][1],1292,yy+34,1,MUTED);}
  txt("CONTROLS",1270,790,1,PURPLE);
- txt("LEFT / RIGHT  TRACK",1270,824,1,MUTED);
+ txt("L1 / R1  PREVIOUS / NEXT",1270,824,1,MUTED);
  txt("CROSS  PLAY / PAUSE",1270,850,1,MUTED);
  txt("NOTE: ONLINE MUSIC PROVIDER IS NOT YET CONNECTED.",72,930,1,PINK);
  txt("NOVA  /  WAVE MUSIC",1510,990,1,MUTED);
@@ -135,7 +135,7 @@ int main(){
  int page=0,opened=0;uint32_t previous=0;int64_t frame=1;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
-  uint32_t b=d.buttons,pressed=b&~previous;previous=b;
+  uint32_t b=d.buttons,pressed=b&~previous;previous=b;int was_opened=opened;
   if(pressed&ORBIS_PAD_BUTTON_LEFT)page=(page+4)%5;
   if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
   if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
