@@ -234,9 +234,9 @@ static void open_orbisweb_on_ps4(void){
  param.launch_check_flag=0;
  const char *args[]={NULL};
  boot_mark("requesting OrbisWeb external WebKit app");
- int rc=sceLncUtilLaunchApp("WISP00001",args,&param);
- if(rc<0){snprintf(network_status,sizeof(network_status),"ORBISWEB NOT LAUNCHED %d",rc);boot_mark("OrbisWeb launch failed; check WISP00001 install and firmware");}
- else{strncpy(network_status,"ORBISWEB LAUNCH REQUESTED",sizeof(network_status)-1);boot_mark("OrbisWeb launch requested");}
+ sceSystemServiceLaunchApp("WISP00001",args,&param);
+ strncpy(network_status,"ORBISWEB LAUNCH REQUESTED",sizeof(network_status)-1);
+ boot_mark("OrbisWeb launch requested; confirm browser opened on console");
 }
 static void sync_latest(void){
  mkdir("/data/nova",0777);
