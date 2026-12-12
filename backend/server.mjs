@@ -2,6 +2,7 @@ import http from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
+import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -58,8 +59,15 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,DELETE,OPTIONS","access-control-allow-headers":"content-type,authorization"});return res.end();}
   const url=new URL(req.url,"http://localhost");
   try {
-    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.0.0",aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
+    const remote=req.socket.remoteAddress||"";
+    const loopback=remote==="127.0.0.1"||remote==="::1"||remote==="::ffff:127.0.0.1";
+    if((url.pathname==="/auth/start"||url.pathname==="/auth/callback")&&!loopback)return json(res,403,{error:"Sign-in must be completed on the local NOVA host."});
+    if(url.pathname==="/auth/start"&&req.method==="GET")return json(res,200,await startSignIn());
+    if(url.pathname==="/auth/callback"&&req.method==="GET")return json(res,200,await finishSignIn(Object.fromEntries(url.searchParams)));
+    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.1.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(url.pathname==="/api/account"&&req.method==="GET")return json(res,200,await accountStatus());
+    if(url.pathname==="/api/models"&&req.method==="GET")return json(res,200,{models:await availableModels()});
     if(rateLimited(req)) return json(res,429,{error:"Rate limit reached. Wait a minute and retry."});
     if(url.pathname==="/api/memory" && req.method==="GET"){
       const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
@@ -77,7 +85,8 @@ const server=http.createServer(async(req,res)=>{
       const id=url.pathname.split("/").pop(); const s=await loadStore(); const n=s.memories.length; s.memories=s.memories.filter(x=>x.id!==id); await saveStore(s); return json(res,200,{deleted:n!==s.memories.length});
     }
     if(url.pathname==="/api/chat" && req.method==="POST"){
-      if(!AI_KEY) return json(res,503,{error:"AI is not configured. Set AI_API_KEY and AI_MODEL on the backend host."});
+      const hasSiwc=(await accountStatus()).connected;
+      if(!hasSiwc&&!AI_KEY) return json(res,503,{error:"Connect ChatGPT using Continue with ChatGPT, or configure a separate API provider."});
       const b=await body(req); if(!Array.isArray(b.messages)) return json(res,400,{error:"messages array required"});
       const messages=b.messages.slice(-MAX_MESSAGES).filter(m=>["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
       if(!messages.length) return json(res,400,{error:"No valid messages"});
@@ -86,17 +95,23 @@ const server=http.createServer(async(req,res)=>{
       const history=[...prior,...messages].slice(-MAX_MESSAGES);
       const memory=s.memories.slice(0,20).map(m=>"- "+m.text.slice(0,500)).join("\n");
       const system="You are NOVA, a thoughtful, capable assistant. Be accurate, admit uncertainty, ask focused questions only when needed. Use relevant saved user memories carefully. Never claim tools, browsing, or actions you did not perform.\n\nSaved user context:\n"+(memory||"No saved memories yet.");
-      const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
-      const data=await upstream.json().catch(()=>({}));
-      if(!upstream.ok) return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
-      const answer=data.choices?.[0]?.message?.content;
-      if(typeof answer!=="string") return json(res,502,{error:"AI provider returned no message"});
+      let answer,usedModel=AI_MODEL;
+      if(hasSiwc){
+        const result=await createResponse([{role:"system",content:system},...history],b.model||AI_MODEL);
+        answer=result.answer;usedModel=result.model;
+      }else{
+        const upstream=await fetch(AI_URL.replace(/\\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
+        const data=await upstream.json().catch(()=>({}));
+        if(!upstream.ok)return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
+        answer=data.choices?.[0]?.message?.content;
+        if(typeof answer!=="string")return json(res,502,{error:"AI provider returned no message"});
+      }
       const id=b.conversationId||randomUUID();
       const previous=s.conversations.find(c=>c.id===id);
       const combined=[...(previous?.messages||[]),...messages,{role:"assistant",content:answer}].slice(-200);
       const conv={id,title:previous?.title||messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:combined};
       s.conversations=[conv,...s.conversations.filter(c=>c.id!==conv.id)].slice(0,100); await saveStore(s);
-      return json(res,200,{id:conv.id,answer,model:AI_MODEL});
+      return json(res,200,{id:conv.id,answer,model:usedModel});
     }
     if(url.pathname==="/api/youtube/search" && req.method==="GET"){
       if(!YT_KEY) return json(res,503,{error:"Set YOUTUBE_DATA_API_KEY to enable official YouTube search."});
