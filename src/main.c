@@ -2,6 +2,8 @@
 #include <stddef.h>
 #include <string.h>
 #include <ctype.h>
+typedef unsigned short u_short;
+typedef unsigned int u_int;
 #include <orbis/libkernel.h>
 #include <orbis/VideoOut.h>
 #include <orbis/UserService.h>
@@ -61,14 +63,14 @@ static void background(int tick){
  rect(0,0,12,H,PURPLE);rect(12,0,4,H,CYAN);
 }
 static void logo(int x,int y){rect(x+18,y,8,46,CYAN);rect(x+26,y,32,8,CYAN);rect(x+26,y+19,24,8,PURPLE);rect(x+26,y+38,32,8,PINK);rect(x+58,y+8,8,30,CYAN);}
-static void nav_item(int y,const char*label,int selected,int idx){RGB c=selected?CYAN:MUTED;if(selected){rect(46,y-12,4,42,PURPLE);rect(62,y-10,250,38,PANEL2);}txt(label,82,y,2,c);}
+static void nav_item(int y,const char*label,int selected){RGB c=selected?CYAN:MUTED;if(selected){rect(46,y-12,4,42,PURPLE);rect(62,y-10,250,38,PANEL2);}txt(label,82,y,2,c);}
 static void draw_home(int tick,int page){
  background(tick);
  rect(40,38,330,1004,PANEL);
  logo(72,68);txt("NOVA",154,73,4,WHITE);txt("PLAY BEYOND",156,108,1,CYAN);
  line(68,170,270,2,LINE);
  txt("WORKSPACE",78,205,1,MUTED);
- nav_item(252,"HOME",page==0,0);nav_item(318,"AI STUDIO",page==1,1);nav_item(384,"WAVE MUSIC",page==2,2);nav_item(450,"LIBRARY",page==3,3);nav_item(516,"SETTINGS",page==4,4);
+ nav_item(252,"HOME",page==0);nav_item(318,"AI STUDIO",page==1);nav_item(384,"WAVE MUSIC",page==2);nav_item(450,"LIBRARY",page==3);nav_item(516,"SETTINGS",page==4);
  panel(68,900,274,104,PANEL2,LINE);rect(88,922,10,10,GREEN);txt("SYSTEM READY",112,920,1,GREEN);txt("PS4 HOMEbrew",88,950,1,MUTED);
  txt("NOVA / PERSONAL CONSOLE",420,62,2,MUTED);txt("YOUR WORLD. ONE PLACE.",420,112,4,WHITE);
  txt("A NEW SPACE FOR EVERYTHING YOU DO.",424,162,2,CYAN);
@@ -90,7 +92,7 @@ int main(){
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
  int rc=init_video();if(rc){sceKernelDebugOutText(0,"NOVA: Video init failed %d\n",rc);close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
- int page=0;uint32_t previous=0;int64_t frame=1;
+ int page=0,opened=0;uint32_t previous=0;int64_t frame=1;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
   uint32_t b=d.buttons,pressed=b&~previous;previous=b;
@@ -98,8 +100,18 @@ int main(){
   if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
   if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
   if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
-  if(pressed&ORBIS_PAD_BUTTON_CIRCLE)page=0;
+  if(pressed&ORBIS_PAD_BUTTON_CROSS)opened=1;
+  if(pressed&ORBIS_PAD_BUTTON_CIRCLE){if(opened)opened=0;else page=0;}
   draw_home((int)frame,page);
+  if(opened){
+   rect(0,0,W,H,(RGB){5,7,16});
+   panel(500,300,920,470,PANEL,PURPLE);
+   txt("NOVA MODULE",570,360,3,CYAN);
+   txt(page==1?"AI STUDIO":page==2?"WAVE MUSIC":page==3?"YOUR LIBRARY":page==4?"SETTINGS":"HOME",570,430,4,WHITE);
+   txt(page==1?"CLOUD AI CONNECTION IS NEXT ON THE ROADMAP.":page==2?"MUSIC STREAM INTEGRATION IS IN DEVELOPMENT.":page==3?"SAVED CHATS AND PLAYLISTS WILL APPEAR HERE.":page==4?"PROVIDER AND DISPLAY OPTIONS ARE COMING.":"WELCOME TO NOVA.",570,520,1,MUTED);
+   txt("THIS PREVIEW CONFIRMS CONTROLLER NAVIGATION.",570,575,1,MUTED);
+   panel(570,650,330,62,PANEL2,CYAN);txt("CIRCLE  CLOSE",594,671,2,WHITE);
+  }
   if(flip(frame)!=0)break;
   frame++;
  }
