@@ -126,7 +126,7 @@ const server=http.createServer(async(req,res)=>{
     if(!await authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server or pair this device."});
     if(url.pathname==="/api/pair/code"&&req.method==="POST"){
       activePairCode=createPairingCode();
-      return json(res,200,{code,expiresInSeconds:180,message:"Enter this code on your PS4. It can be used once."});
+      return json(res,200,{code:activePairCode.code,expiresInSeconds:180,message:"Enter this code on your PS4. It can be used once."});
     }
     if(url.pathname==="/api/pair/devices"&&req.method==="GET"){
       const store=await loadStore();return json(res,200,{devices:store.devices.map(({tokenHash,...d})=>d)});
