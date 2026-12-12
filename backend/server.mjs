@@ -1,0 +1,92 @@
+import http from "node:http";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { randomUUID, timingSafeEqual } from "node:crypto";
+import path from "node:path";
+
+const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || "0.0.0.0";
+const DATA_DIR = process.env.NOVA_DATA_DIR || "./data";
+const STORE = path.join(DATA_DIR, "memory.json");
+const TOKEN = process.env.NOVA_TOKEN || "";
+const AI_URL = process.env.AI_BASE_URL || "https://api.openai.com/v1";
+const AI_KEY = process.env.AI_API_KEY || "";
+const AI_MODEL = process.env.AI_MODEL || "gpt-4o-mini";
+const YT_KEY = process.env.YOUTUBE_DATA_API_KEY || "";
+const MAX_BODY = 128 * 1024;
+const MAX_MESSAGES = 40;
+
+const json = (res, status, data) => {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(body),"cache-control":"no-store","access-control-allow-origin":"*"});
+  res.end(body);
+};
+const safeEqual = (a,b) => {
+  const x=Buffer.from(String(a)), y=Buffer.from(String(b));
+  return x.length===y.length && timingSafeEqual(x,y);
+};
+function authorized(req) {
+  if (!TOKEN) return process.env.NODE_ENV !== "production";
+  return safeEqual((req.headers.authorization||"").replace(/^Bearer\s+/i,""),TOKEN);
+}
+async function body(req) {
+  let raw="", size=0;
+  for await (const chunk of req) { size+=chunk.length; if(size>MAX_BODY) throw new Error("Request too large"); raw+=chunk; }
+  return raw ? JSON.parse(raw) : {};
+}
+async function loadStore() {
+  await mkdir(DATA_DIR,{recursive:true});
+  try { return JSON.parse(await readFile(STORE,"utf8")); }
+  catch { return { memories: [], conversations: [] }; }
+}
+async function saveStore(store) {
+  await mkdir(DATA_DIR,{recursive:true});
+  const temp=STORE+".tmp";
+  await writeFile(temp,JSON.stringify(store,null,2),{mode:0o600});
+  const {rename}=await import("node:fs/promises");
+  await rename(temp,STORE);
+}
+const server=http.createServer(async(req,res)=>{
+  if(req.method==="OPTIONS"){res.writeHead(204,{"access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,DELETE,OPTIONS","access-control-allow-headers":"content-type,authorization"});return res.end();}
+  const url=new URL(req.url,"http://localhost");
+  try {
+    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.0.0",aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
+    if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(url.pathname==="/api/memory" && req.method==="GET"){
+      const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
+    }
+    if(url.pathname==="/api/memory" && req.method==="POST"){
+      const b=await body(req); if(typeof b.text!=="string" || !b.text.trim()) return json(res,400,{error:"Memory text is required"});
+      const s=await loadStore(); const item={id:randomUUID(),text:b.text.trim().slice(0,4000),category:String(b.category||"note").slice(0,40),createdAt:new Date().toISOString()};
+      s.memories.unshift(item); s.memories=s.memories.slice(0,500); await saveStore(s); return json(res,201,item);
+    }
+    if(url.pathname.startsWith("/api/memory/") && req.method==="DELETE"){
+      const id=url.pathname.split("/").pop(); const s=await loadStore(); const n=s.memories.length; s.memories=s.memories.filter(x=>x.id!==id); await saveStore(s); return json(res,200,{deleted:n!==s.memories.length});
+    }
+    if(url.pathname==="/api/chat" && req.method==="POST"){
+      if(!AI_KEY) return json(res,503,{error:"AI is not configured. Set AI_API_KEY and AI_MODEL on the backend host."});
+      const b=await body(req); if(!Array.isArray(b.messages)) return json(res,400,{error:"messages array required"});
+      const messages=b.messages.slice(-MAX_MESSAGES).filter(m=>["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,12000)}));
+      if(!messages.length) return json(res,400,{error:"No valid messages"});
+      const s=await loadStore();
+      const memory=s.memories.slice(0,30).map(m=>"- "+m.text).join("\n");
+      const system="You are NOVA, a thoughtful, capable assistant. Be accurate, admit uncertainty, ask focused questions only when needed. Use relevant saved user memories carefully. Never claim tools, browsing, or actions you did not perform.\n\nSaved user context:\n"+(memory||"No saved memories yet.");
+      const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...messages],temperature:0.7})});
+      const data=await upstream.json().catch(()=>({}));
+      if(!upstream.ok) return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
+      const answer=data.choices?.[0]?.message?.content;
+      if(typeof answer!=="string") return json(res,502,{error:"AI provider returned no message"});
+      const conv={id:b.conversationId||randomUUID(),title:messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:[...messages,{role:"assistant",content:answer}]};
+      s.conversations=[conv,...s.conversations.filter(c=>c.id!==conv.id)].slice(0,100); await saveStore(s);
+      return json(res,200,{id:conv.id,answer,model:AI_MODEL});
+    }
+    if(url.pathname==="/api/youtube/search" && req.method==="GET"){
+      if(!YT_KEY) return json(res,503,{error:"Set YOUTUBE_DATA_API_KEY to enable official YouTube search."});
+      const q=url.searchParams.get("q")||""; if(!q.trim()) return json(res,400,{error:"Search query required"});
+      const u=new URL("https://www.googleapis.com/youtube/v3/search"); u.searchParams.set("part","snippet");u.searchParams.set("type","video");u.searchParams.set("videoCategoryId","10");u.searchParams.set("maxResults","10");u.searchParams.set("q",q);u.searchParams.set("key",YT_KEY);
+      const r=await fetch(u);const d=await r.json();if(!r.ok)return json(res,502,{error:d.error?.message||"YouTube search failed"});
+      return json(res,200,{items:(d.items||[]).map(x=>({id:x.id?.videoId,title:x.snippet?.title,channel:x.snippet?.channelTitle,thumbnail:x.snippet?.thumbnails?.medium?.url}))});
+    }
+    return json(res,404,{error:"Not found"});
+  } catch(e) { return json(res,400,{error:e.message||"Bad request"}); }
+});
+server.listen(PORT,HOST,()=>console.log("NOVA backend listening on "+HOST+":"+PORT));
