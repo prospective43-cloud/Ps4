@@ -25,6 +25,7 @@ jobs:
           cd ..
           test -s web/ai.html
           test -s web/player.html
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import vm from "node:vm"; for (const file of ["web/ai.html","web/player.html"]) { const html=readFileSync(file,"utf8"); const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim()); for (const source of scripts) new vm.Script(source,{filename:file}); console.log("Validated inline scripts:",file,scripts.length); }'
 
       - name: Prepare icon asset
         run: |
