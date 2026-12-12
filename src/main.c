@@ -86,7 +86,7 @@ static void draw_home(int tick,int page){
  rect(420,222,1438,6,PURPLE);
  txt(page==0?"WELCOME BACK, PLAYER":page==1?"NOVA AI STUDIO":page==2?"WAVE MUSIC":page==3?"YOUR LIBRARY":"CONTROL CENTER",472,270,3,WHITE);
  txt(page==0?"THINK BIGGER. EXPLORE FURTHER.":page==1?"ONE SPACE. MANY INTELLIGENCES.":page==2?"YOUR SOUNDTRACK STARTS HERE.":page==3?"YOUR CONTENT, BEAUTIFULLY ORGANIZED.":"MAKE NOVA YOURS.",474,322,2,CYAN);
- txt(page==0?"A smarter layer for your PlayStation.":page==1?"AI WEB COMPANION IS AVAILABLE IN REPO.":page==2?"OFFICIAL YOUTUBE PLAYER IS IN WEB COMPANION.":page==3?"Saved chats, favorites and playlists will live here.":"Tune the experience and provider connections.",474,372,2,MUTED);
+ txt(page==0?"A smarter layer for your PlayStation.":page==1?"AI COMPANION RUNS ON YOUR PHONE.":page==2?"OFFICIAL YOUTUBE PLAYER IS IN WEB COMPANION.":page==3?"Live AI, memory and Wave collection counts.":"Tune the experience and provider connections.",474,372,2,MUTED);
  panel(474,438,280,70,PANEL2,LINE);txt("X  OPEN MODULE",496,462,2,WHITE);
  panel(776,438,280,70,PANEL2,LINE);txt("O  BACK / HOME",798,462,2,WHITE);
  /* Feature tiles */
@@ -214,8 +214,8 @@ static void draw_ai32(int t){
  for(int i=0;i<5;i++){int y=310+i*105;panel(82,y,380,78,PANEL2,i==selected_row?PURPLE:LINE);txt(m[i],104,y+29,1,i==selected_row?WHITE:MUTED);}
  panel(530,142,1320,620,PANEL,PURPLE);txt("A CONVERSATION THAT CAN CONTINUE",580,190,2,WHITE);
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
- panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
- panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS X TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
+ panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, export or erase stored memories.",610,452,2,WHITE);
+ panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS R1 TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
  panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);
  panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);
  panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);
