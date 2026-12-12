@@ -284,7 +284,7 @@ int main(){
  FILE *boot=fopen("/data/nova/boot.log","w");if(boot){fputs("NOVA BOOT START\n",boot);fclose(boot);}
  boot_mark("main entered");
  FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
- int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
+ int uid=-1,pad=-1;OrbisUserServiceInitializeParams up={0};up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  boot_mark(us?"user service initialized":"user service unavailable");
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
