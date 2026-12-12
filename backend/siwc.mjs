@@ -55,7 +55,8 @@ export async function accountStatus(){
  const p=await readJson(profileFile);
  return {connected:Boolean(p),email:p?.email||null,planUsageEnabled:Boolean(p&&String(p.scope||"").split(/\s+/).includes("chatgpt.tokens.use.direct"))};
 }
-export async function accessProfile(){
+let accessProfileFlight=null;
+async function loadAccessProfile(){
  let p=await readJson(profileFile);if(!p)return null;
  if(!p.access_token||(p.expires_at&&Date.now()>p.expires_at-60000)){
   if(!p.refresh_token)throw new Error("ChatGPT session expired. Sign in again.");
@@ -66,6 +67,10 @@ export async function accessProfile(){
  }
  if(!String(p.scope||"").split(/\s+/).includes("chatgpt.tokens.use.direct"))throw new Error("ChatGPT plan usage permission was not granted.");
  return p;
+}
+export async function accessProfile(){
+ if(!accessProfileFlight)accessProfileFlight=loadAccessProfile().finally(()=>{accessProfileFlight=null;});
+ return accessProfileFlight;
 }
 export async function availableModels(){
  const p=await accessProfile();const r=await fetch(resource+"/models",{headers:{authorization:"Bearer "+p.access_token}});
