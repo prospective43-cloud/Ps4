@@ -58,6 +58,7 @@ async function importWaveBackup(file){
  if(!file)return;
  if(file.size>1024*1024){status("Backup file is too large (1 MB maximum).");return}
  try{
+  if(!confirm("Replace this browser's current Wave queue, library and playlists with the imported backup?"))return;
   const data=JSON.parse(await file.text());
   if(data.format!=="nova-wave-backup"||data.version!==1)throw new Error("This is not a supported NOVA Wave backup.");
   queue=safeImportTracks(data.queue);
