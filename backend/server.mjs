@@ -53,6 +53,12 @@ const safeEqual = (a,b) => {
   const x=Buffer.from(String(a)), y=Buffer.from(String(b));
   return x.length===y.length && timingSafeEqual(x,y);
 };
+function adminAuthorized(req) {
+  const supplied=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  if(TOKEN)return safeEqual(supplied,TOKEN);
+  const ip=req.socket.remoteAddress||"";
+  return ip==="127.0.0.1"||ip==="::1"||ip==="::ffff:127.0.0.1";
+}
 async function authorized(req) {
   const supplied=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if (TOKEN && safeEqual(supplied,TOKEN)) return true;
@@ -123,6 +129,7 @@ const server=http.createServer(async(req,res)=>{
       await updateStore(store=>{store.devices.unshift(device);store.devices=store.devices.slice(0,20);});
       return json(res,200,{paired:true,deviceToken,deviceId:device.id,label:device.label});
     }
+    if(url.pathname.startsWith("/api/pair/")&&!await adminAuthorized(req)) return json(res,401,{error:"Only the phone administrator can manage device pairing."});
     if(!await authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server or pair this device."});
     if(url.pathname==="/api/pair/code"&&req.method==="POST"){
       activePairCode=createPairingCode();
