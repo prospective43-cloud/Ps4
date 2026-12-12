@@ -55,6 +55,16 @@ jobs:
             -v /tmp/create-fself:/lib/OpenOrbisSDK/bin/linux/create-fself:ro \
             openorbisofficial/toolchain:latest make pkg
 
+      - name: Validate executable and package manifest
+        run: |
+          python3 scripts/validate_build.py --self eboot.bin --manifest pkg.gp4
+          test -s build/app.elf
+          test -s build/app.oelf
+          test -s eboot.bin
+          file build/app.elf build/app.oelf eboot.bin
+          ls -lh build/app.elf build/app.oelf eboot.bin sce_sys/param.sfo sce_sys/icon0.png
+          sha256sum build/app.elf build/app.oelf eboot.bin
+
       - name: Inspect linked ELF on build failure
         if: failure()
         run: |
