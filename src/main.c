@@ -153,8 +153,8 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
  const char *p=s;
  for(int line=0;line<max_lines&&*p;line++){
   char out[196];int n=0,last_space=-1;
-  while(*p&&n<max_chars){if(*p==' '||*p=='\\t')last_space=n;out[n++]=*p++;if(*p==' '&&n>=max_chars-12&&last_space>=0)break;}
-  if(*p&&n>=max_chars&&last_space>0){p-=n-last_space; n=last_space;}
+  while(*p&&n<max_chars){if(*p==' '||*p=='\t')last_space=n;out[n++]=*p++;if(*p==' '&&n>=max_chars-12&&last_space>=0)break;}
+  if(*p&&n>=max_chars&&last_space>0){p-=n-last_space;n=last_space;}
   while(n>0&&out[n-1]==' ')n--;out[n]=0;
   txt(out,x,y+line*24,1,c);
   while(*p==' ')p++;
@@ -165,21 +165,21 @@ static void sync_latest(void){
  FILE *fp=fopen("/data/nova/backend.url","r");
  if(!fp){strncpy(network_status,"BACKEND URL FILE MISSING",sizeof(network_status)-1);return;}
  if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- base[strcspn(base,"\\r\\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
+ base[strcspn(base,"\r\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
  fp=fopen("/data/nova/backend.token","r");
  if(!fp){strncpy(network_status,"DEVICE LINK TOKEN MISSING",sizeof(network_status)-1);return;}
  if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- token[strcspn(token,"\\r\\n")]=0;
+ token[strcspn(token,"\r\n")]=0;
  snprintf(url,sizeof(url),"%s%sapi/native/latest",base,(base[strlen(base)-1]=='/')?"":"/");
  int r=nova_net_get_auth(url,token,reply,sizeof(reply),&code);
  if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"SYNC ERROR HTTP %d",code);return;}
- const char *p=strstr(reply,"\\"title\\":\\"");
- if(p){p+=9;size_t n=0;while(*p&&*p!='"'&&n+1<sizeof(latest_title)){if(*p=='\\\\'&&p[1])p++;latest_title[n++]=*p++;}latest_title[n]=0;}
- p=strstr(reply,"\\"answer\\":\\"");
+ const char *p=strstr(reply,"\"title\":\"");
+ if(p){p+=9;size_t n=0;while(*p&&*p!='"'&&n+1<sizeof(latest_title)){if(*p=='\\'&&p[1])p++;latest_title[n++]=*p++;}latest_title[n]=0;}
+ p=strstr(reply,"\"answer\":\"");
  if(!p){strncpy(network_status,"NO ANSWER FIELD",sizeof(network_status)-1);return;}
  p+=10;size_t n=0;
  while(*p&&*p!='"'&&n+1<sizeof(latest_answer)){
-  if(*p=='\\\\'&&p[1]){p++;char ch=*p++;if(ch=='n')latest_answer[n++]=' ';else if(ch=='r'){}else if(ch=='t')latest_answer[n++]=' ';else latest_answer[n++]=ch;}
+  if(*p=='\\'&&p[1]){p++;char ch=*p++;if(ch=='n')latest_answer[n++]=' ';else if(ch=='r'){}else if(ch=='t')latest_answer[n++]=' ';else latest_answer[n++]=ch;}
   else latest_answer[n++]=*p++;
  }
  latest_answer[n]=0;strncpy(network_status,"LATEST RESPONSE SYNCED",sizeof(network_status)-1);
