@@ -85,7 +85,7 @@ static void draw_home(int tick,int page){
  panel(420,616,448,270,PANEL,CYAN);rect(420,616,448,5,CYAN);txt("01 / INTELLIGENCE",456,654,2,CYAN);txt("AI STUDIO",456,710,3,WHITE);txt("Cloud chat, model choice",456,762,2,MUTED);txt("and saved conversations.",456,794,2,MUTED);
  panel(892,616,448,270,PANEL,PURPLE);rect(892,616,448,5,PURPLE);txt("02 / SOUND",928,654,2,PURPLE);txt("WAVE MUSIC",928,710,3,WHITE);txt("Discover streams and keep",928,762,2,MUTED);txt("your playlists in one place.",928,794,2,MUTED);
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
- txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA 3.2 / EXPANDED EDITION",1530,956,1,MUTED);
+ txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA 5.5 / EVOLVED EDITION",1530,956,1,MUTED);
 }
 
 static const char *TRACKS[][2]={
@@ -129,7 +129,11 @@ static void draw_music(int tick){
 }
 
 static int selected_row=0;
-static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 3.2 / PERSONAL CONSOLE",1450,56,1,MUTED);}
+static int setting_values[6]={0,1,0,1,1,0};
+static const char *setting_states[6]={"DISCONNECTED","USER CONTROLLED","DISCONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 5.5"};
+static int screen_rows(int page){return page==4?6:5;}
+static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
+static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 5.5 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
  panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
@@ -152,7 +156,7 @@ static void draw_music32(int t){
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MIX",1320,190,3,WHITE);txt("ARTIST SHORTCUTS",1320,260,1,CYAN);
  const char *a[]={"EMINEM","RIHANNA","THE WEEKND","LINKIN PARK","DAFT PUNK"};
  for(int i=0;i<5;i++){int y=320+i*92;panel(1310,y,490,68,PANEL2,i==selected_row?PURPLE:LINE);txt(a[i],1340,y+24,2,i==selected_row?WHITE:MUTED);}
- txt("YOUTUBE MUSIC IS NOT STREAMING YET",80,960,2,PINK);
+ txt("OFFLINE DEMO: NO AUDIO STREAM IS CONNECTED",80,960,2,PINK);
 }
 static void draw_library32(int t){
  nova_header("LIBRARY / YOUR COLLECTION",t);
@@ -162,7 +166,8 @@ static void draw_library32(int t){
 static void draw_settings32(int t){
  nova_header("SETTINGS / CONTROL CENTER",t);
  const char *n[]={"AI PROVIDER","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 3.2"};
- for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(i==1?"USER CONTROLLED":i==2?"NOT CONNECTED":i==0?"NOT CONNECTED":"CONFIGURABLE",1320,y+40,1,CYAN);}
+ for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(setting_states[i],1320,y+40,1,(i==selected_row)?CYAN:MUTED);}
+ txt("X TO TOGGLE LOCAL PREFERENCE  /  UP DOWN TO SELECT",100,1000,1,CYAN);
 }
 
 int main(){
@@ -181,9 +186,19 @@ int main(){
    if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
    if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
   }else{
-   if(pressed&ORBIS_PAD_BUTTON_CIRCLE)opened=0;
-   if(pressed&ORBIS_PAD_BUTTON_UP)selected_row=(selected_row+4)%5;
-   if(pressed&ORBIS_PAD_BUTTON_DOWN)selected_row=(selected_row+1)%5;
+   if(pressed&ORBIS_PAD_BUTTON_CIRCLE){opened=0;selected_row=0;}
+   if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);
+   if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);
+   if(page==2){
+    if(pressed&ORBIS_PAD_BUTTON_LEFT)track_index=(track_index+5)%6;
+    if(pressed&ORBIS_PAD_BUTTON_RIGHT)track_index=(track_index+1)%6;
+    if(pressed&ORBIS_PAD_BUTTON_CROSS)music_playing=!music_playing;
+   }else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
+    setting_values[selected_row]=!setting_values[selected_row];
+    if(selected_row==3)setting_states[3]=setting_values[3]?"VIOLET NEON":"DIM MODE";
+    else if(selected_row==4)setting_states[4]=setting_values[4]?"DUALSHOCK 4":"SIMPLE INPUT";
+    else if(selected_row==1)setting_states[1]=setting_values[1]?"USER CONTROLLED":"PRIVACY REVIEW";
+   }
   }
   if(!opened)draw_home((int)frame,page);
   else if(page==1)draw_ai32((int)frame);
@@ -192,7 +207,8 @@ int main(){
   else if(page==4)draw_settings32((int)frame);
   else draw_home((int)frame,page);
   if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
-  if(flip(frame)!=0)break;frame++;
+  if(flip(frame)!=0){break;}
+  frame++;
  }
  close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
 }
