@@ -21,7 +21,7 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
-- `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library and named playlists synced to the backend.
+- `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library, named playlists synced to the backend, and validated JSON export/import backups.
 - `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates with a previous-version `memory.json.bak` backup, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
 
 ## Important architecture boundary
