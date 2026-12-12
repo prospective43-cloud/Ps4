@@ -203,7 +203,6 @@ static void sync_latest(void){
  }
  latest_answer[n]=0;strncpy(network_status,"LATEST RESPONSE SYNCED",sizeof(network_status)-1);
 }
-static int setting_values[6]={0,1,0,1,1,0};
 static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.1"};
 static int screen_rows(int page){return page==4?6:5;}
 static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
@@ -223,29 +222,38 @@ static void draw_ai32(int t){
  for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};if(native_shift&&ch[0]>='A'&&ch[0]<='Z')ch[0]=(char)(ch[0]+32);txt(ch,x,y,1,WHITE);} txt("L2 SHIFT / L3 NEW CHAT / R3 CLEAR",1300,606,1,MUTED);
 }
 static void draw_music32(int t){
- nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
- panel(54,142,1180,760,PANEL,PURPLE);txt("YOUR SOUNDTRACK",100,188,3,WHITE);panel(100,260,350,350,(RGB){28,14,54},PURPLE);
+ nova_header("WAVE MUSIC / PHONE LINK",t);
+ panel(54,142,1180,760,PANEL,PURPLE);txt("NOVA WAVE",100,188,3,WHITE);
+ panel(100,260,350,350,(RGB){28,14,54},PURPLE);
  for(int i=0;i<7;i++){int q=i*22;rect(130+q,290+q,290-q*2,290-q*2,(i&1)?PURPLE:PINK);}
- txt("YOUTUBE",530,290,2,CYAN);txt("MUSIC",530,342,4,WHITE);txt("PHONE-LINKED PLAYER",530,414,2,CYAN);
- txt("Playback runs in the official YouTube companion.",530,490,2,MUTED);txt("NATIVE PS4 AUDIO ROUTING IS NOT AVAILABLE YET.",530,526,2,PINK);
- char waveStats[100];snprintf(waveStats,sizeof(waveStats),"SAVED TRACKS: %d    PLAYLISTS: %d",nexus_tracks,nexus_playlists);txt(waveStats,530,566,1,WHITE);
- panel(530,610,590,82,PANEL2,CYAN);txt("CONNECT PROVIDER",560,638,2,WHITE);
- panel(100,690,1020,140,PANEL2,LINE);txt("PLAYER CONTROLS",140,720,1,CYAN);txt("PREVIOUS   PLAY / PAUSE   NEXT",140,770,2,WHITE);
- panel(1270,142,580,760,PANEL,LINE);txt("YOUR MIX",1320,190,3,WHITE);txt("ARTIST SHORTCUTS",1320,260,1,CYAN);
- const char *a[]={"EMINEM","RIHANNA","THE WEEKND","LINKIN PARK","DAFT PUNK"};
- for(int i=0;i<5;i++){int y=320+i*92;panel(1310,y,490,68,PANEL2,i==selected_row?PURPLE:LINE);txt(a[i],1340,y+24,2,i==selected_row?WHITE:MUTED);}
- txt("OPEN NOVA BACKEND /PLAYER ON YOUR PHONE",80,960,2,PINK);txt("R1: REFRESH NEXUS CONNECTION AND COUNTS",80,988,1,MUTED);
+ txt("OFFICIAL PLAYER",530,290,2,CYAN);txt("ON YOUR PHONE",530,342,3,WHITE);
+ txt("Open the NOVA backend /player page.",530,414,2,MUTED);
+ txt("Search, queue, playlists and saved tracks",530,454,2,MUTED);
+ txt("are managed by the phone companion.",530,490,2,MUTED);
+ txt("NATIVE PS4 AUDIO ROUTING IS NOT AVAILABLE.",530,548,1,PINK);
+ panel(530,610,590,82,PANEL2,CYAN);txt("R1  REFRESH NEXUS LINK",560,638,2,WHITE);
+ panel(100,730,1020,100,PANEL2,LINE);txt("SYNC STATUS",140,754,1,CYAN);txt(nexus_status,140,788,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
+ panel(1270,142,580,760,PANEL,LINE);txt("YOUR MUSIC COLLECTION",1320,190,2,WHITE);
+ char tracks[64],mixes[64];snprintf(tracks,sizeof(tracks),"%d SAVED TRACKS",nexus_tracks);snprintf(mixes,sizeof(mixes),"%d PLAYLISTS",nexus_playlists);
+ panel(1310,270,490,140,PANEL2,CYAN);txt("LIBRARY",1340,294,1,CYAN);txt(tracks,1340,338,3,WHITE);
+ panel(1310,440,490,140,PANEL2,PURPLE);txt("YOUR MIXES",1340,464,1,PURPLE);txt(mixes,1340,508,3,WHITE);
+ txt("Queue and playlists sync through NOVA.",1320,650,1,MUTED);
+ txt("Playback restrictions are controlled by YouTube.",1320,684,1,MUTED);
+ txt("R1: REFRESH CONNECTION AND COUNTS",1320,790,1,CYAN);
+ txt("NOVA WAVE / NEXUS",80,960,2,PINK);
 }
 static void draw_library32(int t){
  nova_header("LIBRARY / YOUR COLLECTION",t);
- const char *n[]={"SAVED AI CONVERSATIONS","MEMORY COLLECTION","WAVE PLAYLISTS","FAVORITE ARTISTS","RECENT ACTIVITY"};
- for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);txt("0",x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt("COLLECTION NOT POPULATED",x+36,y+190,1,MUTED);}
+ const char *n[]={"AI CONVERSATIONS","SAVED MEMORIES","WAVE TRACKS","WAVE PLAYLISTS","RECENT ACTIVITY"};
+ int values[]={nexus_chats,nexus_memories,nexus_tracks,nexus_playlists,0};
+ for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
 }
 static void draw_settings32(int t){
+ setting_states[0]=nexus_status;setting_states[2]="PHONE COMPANION";setting_states[5]="NOVA NEXUS 6.2";
  nova_header("SETTINGS / CONTROL CENTER",t);
  const char *n[]={"NOVA ACCOUNT / NETWORK","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 6.1"};
  for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(setting_states[i],1320,y+40,1,(i==selected_row)?CYAN:MUTED);}
- txt("X TO TOGGLE LOCAL PREFERENCE  /  UP DOWN TO SELECT",100,1000,1,CYAN);
+ txt("SYSTEM STATUS / R1 ON HOME OR WAVE TO SYNC",100,1000,1,CYAN);
 }
 
 int main(){
@@ -285,12 +293,7 @@ int main(){
     if((pressed&ORBIS_PAD_BUTTON_L3)){native_conversation_id[0]=0;FILE *state=fopen("/data/nova/conversation.id","w");if(state)fclose(state);latest_answer[0]=0;strncpy(latest_title,"NEW CONVERSATION",sizeof(latest_title)-1);strncpy(network_status,"NEW CHAT READY",sizeof(network_status)-1);}
     if((pressed&ORBIS_PAD_BUTTON_R3)){native_prompt[0]=0;native_prompt_len=0;}
    }
-   else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
-    setting_values[selected_row]=!setting_values[selected_row];
-    if(selected_row==3)setting_states[3]=setting_values[3]?"VIOLET NEON":"DIM MODE";
-    else if(selected_row==4)setting_states[4]=setting_values[4]?"DUALSHOCK 4":"SIMPLE INPUT";
-    else if(selected_row==1)setting_states[1]=setting_values[1]?"USER CONTROLLED":"PRIVACY REVIEW";
-   }
+
   }
   if(dirty){
    if(!opened)draw_home((int)frame,page);
