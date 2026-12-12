@@ -22,7 +22,10 @@ $(INTDIR)/%.o: src/%.c Makefile | $(INTDIR)
 	clang $(CFLAGS) -o $@ $<
 eboot.bin: $(OBJS)
 	ld.lld $(OBJS) -o $(INTDIR)/app.elf $(LDFLAGS)
+	test -s $(INTDIR)/app.elf
 	$(BINDIR)/create-fself -in=$(INTDIR)/app.elf --out=$(INTDIR)/app.oelf --eboot "$@" --paid 0x3800000000000011
+	test -s "$@"
+	python3 scripts/validate_build.py --self "$@"
 sce_sys/param.sfo: Makefile
 	mkdir -p sce_sys
 	$(BINDIR)/PkgTool.Core sfo_new $@
