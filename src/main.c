@@ -60,8 +60,10 @@ static void close_video(){if(vh>=0){sceVideoOutClose(vh);vh=-1;}if(queue){sceKer
 static int flip(int64_t id){if(sceVideoOutSubmitFlip(vh,active,1,id)<0)return -1;for(;;){OrbisVideoOutFlipStatus s={0};if(sceVideoOutGetFlipStatus(vh,&s)<0)return -1;if(s.flipArg==id)break;OrbisKernelEvent e;int n=0;OrbisKernelUseconds t=1000000;if(sceKernelWaitEqueue(queue,&e,1,&n,&t)!=0)return -1;}active=(active+1)%BUFFERS;return 0;}
 
 static void background(int tick){
+ (void)tick;
  rect(0,0,W,H,BG);
- for(int i=0;i<28;i++){int x=(i*173+tick/3)%W;int y=(i*97+tick/7)%H;rect(x,y,2,2,(i%3)?LINE:PURPLE);}
+ /* Static stars: no animation means the UI can sleep between input events. */
+ for(int i=0;i<28;i++){int x=(i*173)%W;int y=(i*97)%H;rect(x,y,2,2,(i%3)?LINE:PURPLE);}
  rect(0,0,12,H,PURPLE);rect(12,0,4,H,CYAN);
 }
 static void logo(int x,int y){rect(x+18,y,8,46,CYAN);rect(x+26,y,32,8,CYAN);rect(x+26,y+19,24,8,PURPLE);rect(x+26,y+38,32,8,PINK);rect(x+58,y+8,8,30,CYAN);}
@@ -191,10 +193,11 @@ int main(){
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
  int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
- int page=0,opened=0;uint32_t previous=0;int64_t frame=1;selected_row=0;
+ int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;selected_row=0;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
   uint32_t b=d.buttons,pressed=b&~previous;previous=b;
+  if(pressed)dirty=1;
   if(!opened){
    if(pressed&ORBIS_PAD_BUTTON_LEFT)page=(page+4)%5;
    if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
@@ -217,15 +220,19 @@ int main(){
     else if(selected_row==1)setting_states[1]=setting_values[1]?"USER CONTROLLED":"PRIVACY REVIEW";
    }
   }
-  if(!opened)draw_home((int)frame,page);
-  else if(page==1)draw_ai32((int)frame);
-  else if(page==2)draw_music32((int)frame);
-  else if(page==3)draw_library32((int)frame);
-  else if(page==4)draw_settings32((int)frame);
-  else draw_home((int)frame,page);
-  if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
-  if(flip(frame)!=0){break;}
-  frame++;
+  if(dirty){
+   if(!opened)draw_home((int)frame,page);
+   else if(page==1)draw_ai32((int)frame);
+   else if(page==2)draw_music32((int)frame);
+   else if(page==3)draw_library32((int)frame);
+   else if(page==4)draw_settings32((int)frame);
+   else draw_home((int)frame,page);
+   if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
+   if(flip(frame)!=0)break;
+   frame++;dirty=0;
+  }
+  /* Poll controller at 125 Hz; render and flip only after actual input. */
+  sceKernelUsleep(8000);
  }
- close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
+ nova_net_term();close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
 }
