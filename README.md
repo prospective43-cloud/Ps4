@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current release: 6.4 / NOVA LINK
+## Current development: NOVA LINK / LAN discovery + browser handoff
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
@@ -10,9 +10,14 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - Home, AI Studio, Wave Music, Library and Settings sections, with a live Nexus overview showing conversation, memory, saved-track and playlist counts from the phone backend.
 - Purple / cyan / magenta visual identity with static background details and event-driven redraws.
 - Six-item system information and configuration screen.
-- Native HTTPS GET/POST transport using OpenOrbis SceNet/SceSsl/SceHttp with platform certificate verification left enabled.
+- Native HTTPS GET/POST transport using OpenOrbis SceNet/SceSsl/SceHttp with platform certificate verification left enabled, plus bounded DNS/connect/send timeouts and partial-init cleanup.
+- UDP LAN discovery (port 8788) lets the PS4 find the phone backend automatically; manual `/data/nova/backend.url` remains a fallback.
 - AI Studio includes native DualShock prompt entry, authenticated HTTPS POST to the phone companion, conversation continuity, latest-response display and sync.
-- CI builds and validates the PS4 PKG.
+- Wave R2 can launch the separate OrbisWeb application (`WISP00001`) for a real WebKit browser and its native PS4 audio-output path. OrbisWeb is not embedded or bundled into NOVA; its documented console tests are PS4 base/Slim 13.52 and PS4 Pro 14.00, so firmware 11.50 compatibility is unverified.
+- CI builds and validates the PS4 PKG and checks the generated SELF and GP4 manifest.
+
+### External browser and audio
+- [OrbisWeb official releases](https://github.com/iHaiDeeZ/OrbisWeb/releases/latest). Install separately, then Wave → R2 launches Title ID `WISP00001`. Use OrbisWeb for web pages and its native audio output. NOVA does not claim this is an embedded WebView or that OrbisWeb is tested on firmware 11.50.
 
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
