@@ -46,14 +46,14 @@ export async function finishSignIn(query){
  const tokens=await r.json().catch(()=>({}));if(!r.ok)throw new Error(tokens.error_description||tokens.error||"Could not exchange ChatGPT authorization code.");
  if(typeof tokens.id_token!=="string")throw new Error("OpenAI did not return an ID token.");
  const verified=await jwtVerify(tokens.id_token,jwks,{issuer,audience:clientId,nonce:session.nonce}),claims=verified.payload;
- const granted=String(tokens.scope||"").split(/\\s+/).filter(Boolean);
+ const granted=String(tokens.scope||"").split(/\s+/).filter(Boolean);
  const profile={...tokens,client_id:clientId,subject:claims.sub,email:claims.email||"",name:claims.name||"",scope:granted.join(" "),expires_at:Date.now()+Number(tokens.expires_in||3600)*1000,host_id:await hostId()};
  await writePrivate(profileFile,profile);
  return {ok:true,connected:true,email:profile.email,planUsageEnabled:granted.includes("chatgpt.tokens.use.direct")};
 }
 export async function accountStatus(){
  const p=await readJson(profileFile);
- return {connected:Boolean(p),email:p?.email||null,planUsageEnabled:Boolean(p&&String(p.scope||"").split(/\\s+/).includes("chatgpt.tokens.use.direct"))};
+ return {connected:Boolean(p),email:p?.email||null,planUsageEnabled:Boolean(p&&String(p.scope||"").split(/\s+/).includes("chatgpt.tokens.use.direct"))};
 }
 export async function accessProfile(){
  let p=await readJson(profileFile);if(!p)return null;
@@ -64,7 +64,7 @@ export async function accessProfile(){
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error_description||d.error||"ChatGPT token refresh failed.");
   p={...p,...d,expires_at:Date.now()+Number(d.expires_in||3600)*1000};await writePrivate(profileFile,p);
  }
- if(!String(p.scope||"").split(/\\s+/).includes("chatgpt.tokens.use.direct"))throw new Error("ChatGPT plan usage permission was not granted.");
+ if(!String(p.scope||"").split(/\s+/).includes("chatgpt.tokens.use.direct"))throw new Error("ChatGPT plan usage permission was not granted.");
  return p;
 }
 export async function availableModels(){
@@ -76,7 +76,7 @@ export async function createResponse(input,model){
  const p=await accessProfile();const r=await fetch(resource+"/responses",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+p.access_token},body:JSON.stringify({model,input,store:false,stream:true})});
  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error?.message||"ChatGPT Responses request failed ("+r.status+").");}
  const raw=await r.text();let answer="";
- for(const line of raw.split(/\\r?\\n/)){if(!line.startsWith("data:"))continue;const v=line.slice(5).trim();if(!v||v==="[DONE]")continue;try{const e=JSON.parse(v);if(e.type==="response.output_text.delta")answer+=e.delta||"";if(e.type==="response.failed")throw new Error(e.response?.error?.message||"ChatGPT response failed.");}catch(err){if(err instanceof SyntaxError)continue;throw err;}}
+ for(const line of raw.split(/\r?\n/)){if(!line.startsWith("data:"))continue;const v=line.slice(5).trim();if(!v||v==="[DONE]")continue;try{const e=JSON.parse(v);if(e.type==="response.output_text.delta")answer+=e.delta||"";if(e.type==="response.failed")throw new Error(e.response?.error?.message||"ChatGPT response failed.");}catch(err){if(err instanceof SyntaxError)continue;throw err;}}
  if(!answer)throw new Error("ChatGPT returned no text. Check model access and account usage.");
  return {answer,model};
 }
