@@ -22,13 +22,13 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
 - `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library and named playlists synced to the backend.
-- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
+- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates with a previous-version `memory.json.bak` backup, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
 
 ## Important architecture boundary
 
-The PS4 PKG is a native C framebuffer application. It has native HTTPS transport and a controller shortcut (Wave → R2) that asks the PS4 system browser to open YouTube, so browser playback uses the console's own audio output. This is a browser hand-off, not an embedded WebView: the browser is a separate system app and the native NOVA shell does not keep rendering over it. The default URL is YouTube; an optional `/data/nova/youtube.url` file can override it with a custom page URL. The web companions remain separate pages.
+The PS4 PKG is a native C framebuffer application. It does not embed WebKit. Wave → R2 asks the PS4 system service to launch the separately installed OrbisWeb app (Title ID `WISP00001`). OrbisWeb is a real WPE WebKit browser with its own native PS4 AudioOut path, so pages played inside OrbisWeb can use the console's audio output. NOVA does not bundle OrbisWeb, does not keep its own UI rendered over that browser, and does not currently pass the phone's active YouTube queue into it. Navigate to the desired site inside OrbisWeb. Its documented hardware tests list PS4 base/Slim firmware 13.52 and PS4 Pro 14.00; firmware 11.50 is not verified.
 
-The Wave phone companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or promise background playback. Queue state is stored in the browser; saved tracks can be synced to the authenticated NOVA backend. The PS4 R2 shortcut opens the YouTube site in the system browser for console audio output; it does not mirror the phone's queue. YouTube availability and restrictions remain controlled by YouTube.
+The Wave phone companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or promise background playback. Queue state is stored in the browser; saved tracks can be synced to the authenticated NOVA backend. Phone playback remains on the phone.
 
 ## Deploy the backend
 
