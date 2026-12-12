@@ -15,25 +15,21 @@ npm install
 ```
 
 ## Start NOVA
-From the `Ps4/backend` folder:
+
+Optionally copy the provider template and add your own API keys (ChatGPT sign-in does not require an API key when your account is eligible):
 
 ```sh
-export PORT=8787
-export NOVA_DISCOVERY_PORT=8788
-export NOVA_DATA_DIR="$HOME/.nova-data"
-mkdir -p "$NOVA_DATA_DIR"
-if [ ! -s "$NOVA_DATA_DIR/device-token.txt" ]; then
-  openssl rand -hex 24 > "$NOVA_DATA_DIR/device-token.txt"
-fi
-export NOVA_TOKEN="$(cat "$NOVA_DATA_DIR/device-token.txt")"
-echo "NOVA phone admin token: $NOVA_TOKEN"
-echo "Phone Wi-Fi address:"
-ip route get 1.1.1.1
-termux-wake-lock
-node server.mjs
+cp nova.env.example "$HOME/.nova.env"
+nano "$HOME/.nova.env"
 ```
 
-Keep Termux running and exclude Termux from Android battery optimization; `termux-wake-lock` helps prevent the CPU from sleeping while the server is active. Run `termux-wake-unlock` after stopping NOVA if you no longer need the wake lock. The service listens on the phone Wi-Fi interface and answers NOVA LAN discovery probes on UDP port 8788. Each successful store update preserves the previous valid database as `memory.json.bak`; if the main JSON file is damaged, stop the server and restore the backup with `cp "$NOVA_DATA_DIR/memory.json.bak" "$NOVA_DATA_DIR/memory.json"` before restarting. Allow local-network UDP traffic in your phone firewall if you use one. The PS4 can now discover this phone automatically when you press R1 to sync; `/data/nova/backend.url` is only a manual fallback if your router blocks broadcast traffic. The generated device token authorizes the PS4 companion connection. The backend keeps the previous valid `memory.json` as `memory.json.bak` before each atomic store replacement; preserve this backup when moving NOVA data to another phone. It is not an OpenAI API key and it is reused after Termux restarts.
+Start the companion with one command:
+
+```sh
+bash start-termux.sh
+```
+
+The launcher creates and preserves the phone admin token, starts the HTTP service on port 8787, enables LAN discovery on UDP 8788, and requests a Termux wake lock while the service runs. It prints the admin token once at startup. Keep it private. Exclude Termux from Android battery optimization for more reliable background service uptime. Stop with Ctrl+C; run `termux-wake-unlock` when you no longer need the wake lock.
 
 ## Sign in
 On the same phone, open Chrome and visit:
