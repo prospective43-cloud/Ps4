@@ -8,7 +8,7 @@ This runs the NOVA companion service on your phone. It does not require a PC and
 
 ```sh
 pkg update -y
-pkg install git nodejs-lts -y
+pkg install git nodejs-lts openssl -y
 git clone https://github.com/prospective43-cloud/Ps4.git
 cd Ps4/backend
 npm install
