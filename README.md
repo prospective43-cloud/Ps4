@@ -16,14 +16,14 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 
 ### Web companions
 - `web/ai.html`: AI chat UI with conversation continuity and saved-memory controls.
-- `web/player.html`: YouTube search and official IFrame playback controls.
-- `backend/server.mjs`: server-side AI provider proxy, conversation persistence, memory API and YouTube Data API search.
+- `web/player.html`: full Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local queue persistence, saved tracks and backend-synced library.
+- `backend/server.mjs`: server-side AI provider proxy, conversation persistence, memory API, YouTube Data API search and authenticated Wave library storage.
 
 ## Important architecture boundary
 
 The PS4 PKG is a native C framebuffer application. It now has a native HTTPS transport layer, but does not contain an embedded browser/WebView. The web companions are separate pages and are not yet embedded inside the PS4 package. Open them from a compatible browser, or use them on a phone while NOVA runs on the console. Do not assume playback from the companion is routed to the PS4.
 
-The Wave companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or provide background playback. YouTube availability and restrictions remain controlled by YouTube.
+The Wave companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or promise background playback. Queue state is stored in the browser; saved tracks can be synced to the authenticated NOVA backend. YouTube availability and restrictions remain controlled by YouTube.
 
 ## Deploy the backend
 
@@ -49,6 +49,8 @@ Host `web/ai.html` and `web/player.html` on a static web host. Enter the backend
 - `GET /api/conversations/:id`
 - `POST /api/chat` with `{ "messages": [{"role":"user","content":"..."}], "conversationId": "optional" }`
 - `GET /api/youtube/search?q=artist%20song`
+- `GET /api/wave/library`
+- `PUT /api/wave/library` with a `tracks` array containing YouTube video IDs and display metadata.
 
 ## Build the PS4 package
 
@@ -58,7 +60,7 @@ Requires the OpenOrbis toolchain, LLVM clang/lld, and GNU make. Set `OO_PS4_TOOL
 make pkg
 ```
 
-The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
+The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. The native renderer redraws only after controller input or another state change, then waits for the framebuffer flip; it does not continuously animate or burn CPU on idle frames. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
 
 ## Controls
 - D-pad left/right/up/down: navigate sections and lists.
