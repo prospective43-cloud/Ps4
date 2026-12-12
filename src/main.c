@@ -152,7 +152,7 @@ static void send_native_prompt(void){
   for(size_t i=0;i<native_prompt_len;i++)if(native_prompt[i]<'0'||native_prompt[i]>'9'){strncpy(network_status,"PAIR CODE MUST BE SIX DIGITS",sizeof(network_status)-1);return;}
   char pair_url[320],pair_body[160],pair_reply[2048]={0};
   snprintf(pair_url,sizeof(pair_url),"%s%sapi/pair/claim",base,(base[strlen(base)-1]=='/')?"":"/");
-  snprintf(pair_body,sizeof(pair_body),"{\\"code\\":\\"%s\\",\\"label\\":\\"NOVA PS4\\"}",native_prompt);
+    snprintf(pair_body,sizeof(pair_body),"{\"code\":\"%s\",\"label\":\"NOVA PS4\"}",native_prompt);
   strncpy(network_status,"PAIRING WITH PHONE...",sizeof(network_status)-1);
   int pair_result=nova_net_post_json(pair_url,NULL,pair_body,pair_reply,sizeof(pair_reply),&code);
   if(pair_result!=0||code!=200){snprintf(network_status,sizeof(network_status),"PAIR FAILED HTTP %d",code);return;}
