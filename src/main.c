@@ -196,33 +196,3 @@ int main(){
  }
  close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
 }
-
- int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
- int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
- int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
- int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
- int page=0,opened=0;uint32_t previous=0;int64_t frame=1;
- for(;;){
-  OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
-  uint32_t b=d.buttons,pressed=b&~previous;previous=b;int was_opened=opened;
-  if(pressed&ORBIS_PAD_BUTTON_LEFT)page=(page+4)%5;
-  if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
-  if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
-  if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
-  if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;if(page==2)music_playing=0;}
-  if(pressed&ORBIS_PAD_BUTTON_CIRCLE){if(opened)opened=0;else page=0;}
-  draw_home((int)frame,page);
-  if(opened){
-   rect(0,0,W,H,(RGB){5,7,16});
-   panel(500,300,920,470,PANEL,PURPLE);
-   txt("NOVA MODULE",570,360,3,CYAN);
-   txt(page==1?"AI STUDIO":page==2?"WAVE MUSIC":page==3?"YOUR LIBRARY":page==4?"SETTINGS":"HOME",570,430,4,WHITE);
-   txt(page==1?"CLOUD AI CONNECTION IS NEXT ON THE ROADMAP.":page==2?"MUSIC STREAM INTEGRATION IS IN DEVELOPMENT.":page==3?"SAVED CHATS AND PLAYLISTS WILL APPEAR HERE.":page==4?"PROVIDER AND DISPLAY OPTIONS ARE COMING.":"WELCOME TO NOVA.",570,520,1,MUTED);
-   txt("THIS PREVIEW CONFIRMS CONTROLLER NAVIGATION.",570,575,1,MUTED);
-   panel(570,650,330,62,PANEL2,CYAN);txt("CIRCLE  CLOSE",594,671,2,WHITE);
-  }
-  if(flip(frame)!=0)break;
-  frame++;
- }
- close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
-}
