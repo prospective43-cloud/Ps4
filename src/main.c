@@ -122,7 +122,12 @@ static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
 static int discover_backend_if_missing(void){
  FILE *check=fopen("/data/nova/backend.url","r");
- if(check){fclose(check);return 0;}
+ if(check){
+  char existing[256]={0};
+  int configured=fgets(existing,sizeof(existing),check)!=NULL&&existing[0]!=0;
+  fclose(check);
+  if(configured)return 0;
+ }
  char found[160];
  int rc=nova_discover_backend(found,sizeof(found));
  if(rc==0){boot_mark("phone backend discovered automatically");return 0;}
