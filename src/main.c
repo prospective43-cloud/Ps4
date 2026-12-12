@@ -74,7 +74,7 @@ static int init_video(){
  rc=sceVideoOutRegisterBuffers(vh,0,(void**)fb,BUFFERS,&a);if(rc!=0)return -4;
  rc=sceKernelCreateEqueue(&queue,"nova_flip");if(rc<0)return -5;
  if(sceVideoOutAddFlipEvent(queue,vh,0)<0)return -6;
- if(sceVideoOutSetFlipRate(vh,0)<0)return -7;
+ if(sceVideoOutSetFlipRate(vh,0)<0)boot_mark("flip-rate override unavailable; keeping system default");
  return 0;
 }
 static void close_video(){if(vh>=0){sceVideoOutClose(vh);vh=-1;}if(queue){sceKernelDeleteEqueue(queue);queue=0;}if(vram){sceKernelMunmap(vram,mem_size);vram=0;}if(direct_alloc){sceKernelReleaseDirectMemory(mem_off,mem_size);direct_alloc=0;}}
@@ -393,7 +393,7 @@ int main(){
    else if(page==4)draw_settings32((int)frame);
    else draw_home((int)frame,page);
    if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
-   boot_mark("first frame rendered");
+   if(frame==1)boot_mark("first frame rendered");
    if(flip(frame)!=0){boot_mark("frame flip failed");break;}
    if(frame==1)boot_mark("first frame presented");
    frame++;dirty=0;
