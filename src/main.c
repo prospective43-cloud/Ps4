@@ -175,6 +175,7 @@ static void send_native_prompt(void){
  json_unescape_field(reply,"id",native_conversation_id,sizeof(native_conversation_id));
  json_unescape_field(reply,"answer",latest_answer,sizeof(latest_answer));
  strncpy(latest_title,"NOVA / NATIVE CHAT",sizeof(latest_title)-1);
+ fp=fopen("/data/nova/conversation.id","w");if(fp){fputs(native_conversation_id,fp);fclose(fp);}
  native_prompt[0]=0;native_prompt_len=0;
  strncpy(network_status,"AI RESPONSE RECEIVED",sizeof(network_status)-1);
 }
@@ -260,6 +261,7 @@ static void draw_settings32(int t){
 }
 
 int main(){
+ mkdir("/data/nova",0777);FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
@@ -287,13 +289,13 @@ int main(){
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)native_key=(native_key+1)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_UP)native_key=(native_key-18+native_key_count)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_DOWN)native_key=(native_key+18)%native_key_count;
-    if((pressed&ORBIS_PAD_BUTTON_CROSS)&&native_prompt_len+1<sizeof(native_prompt)){char ch=native_keys[native_key];if(native_shift&&ch>='A'&&ch<='Z')ch=(char)(ch+32);native_prompt[native_prompt_len++]=ch;native_prompt[native_prompt_len]=0;}
+    if((pressed&ORBIS_PAD_BUTTON_CROSS)&&native_prompt_len+1<200){char ch=native_keys[native_key];if(native_shift&&ch>='A'&&ch<='Z')ch=(char)(ch+32);native_prompt[native_prompt_len++]=ch;native_prompt[native_prompt_len]=0;}
     if((pressed&ORBIS_PAD_BUTTON_SQUARE)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
     if(pressed&ORBIS_PAD_BUTTON_TRIANGLE)send_native_prompt();
     if((pressed&ORBIS_PAD_BUTTON_L1)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
     if((pressed&ORBIS_PAD_BUTTON_R1))sync_latest();
     if((pressed&ORBIS_PAD_BUTTON_L2))native_shift=!native_shift;
-    if((pressed&ORBIS_PAD_BUTTON_L3)){native_conversation_id[0]=0;latest_answer[0]=0;strncpy(latest_title,"NEW CONVERSATION",sizeof(latest_title)-1);strncpy(network_status,"NEW CHAT READY",sizeof(network_status)-1);}
+    if((pressed&ORBIS_PAD_BUTTON_L3)){native_conversation_id[0]=0;FILE *state=fopen("/data/nova/conversation.id","w");if(state)fclose(state);latest_answer[0]=0;strncpy(latest_title,"NEW CONVERSATION",sizeof(latest_title)-1);strncpy(network_status,"NEW CHAT READY",sizeof(network_status)-1);}
     if((pressed&ORBIS_PAD_BUTTON_R3)){native_prompt[0]=0;native_prompt_len=0;}
    }
    else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
