@@ -99,7 +99,7 @@ static void draw_home(int tick,int page){
  line(68,170,270,2,LINE);
  txt("WORKSPACE",78,205,1,MUTED);
  nav_item(252,"HOME",page==0);nav_item(318,"AI STUDIO",page==1);nav_item(384,"WAVE MUSIC",page==2);nav_item(450,"LIBRARY",page==3);nav_item(516,"SETTINGS",page==4);
- panel(68,900,274,104,PANEL2,LINE);rect(88,922,10,10,GREEN);txt("SYSTEM READY",112,920,1,GREEN);txt("PS4 HOMEbrew",88,950,1,MUTED);
+ panel(68,900,274,104,PANEL2,LINE);rect(88,922,10,10,GREEN);txt("LOCAL SHELL READY",112,920,1,GREEN);txt("PS4 HOMEbrew",88,950,1,MUTED);
  txt("NOVA / PERSONAL CONSOLE",420,62,2,MUTED);txt("YOUR WORLD. ONE PLACE.",420,112,4,WHITE);
  txt("A NEW SPACE FOR EVERYTHING YOU DO.",424,162,2,CYAN);
  panel(420,222,1438,354,PANEL,PURPLE);
@@ -270,9 +270,13 @@ static void move_selection(int delta,int page){int n=screen_rows(page);selected_
 static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.4 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
- panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
- const char *m[]={"SYNC LATEST RESPONSE","CONVERSATION HISTORY","MEMORY COLLECTION","MODEL AND ACCOUNT","PRIVATE NOTES"};
- for(int i=0;i<5;i++){int y=310+i*105;panel(82,y,380,78,PANEL2,i==selected_row?PURPLE:LINE);txt(m[i],104,y+29,1,i==selected_row?WHITE:MUTED);}
+ panel(54,142,440,850,PANEL,LINE);txt("PHONE COMPANION",90,184,2,CYAN);txt("LIVE CONNECTION",90,244,2,WHITE);
+ panel(82,292,380,92,PANEL2,LINE);txt("DEVICE LINK",104,310,1,MUTED);txt(nexus_status,104,344,1,strstr(nexus_status,"ONLINE")?GREEN:PINK);
+ panel(82,402,380,92,PANEL2,LINE);txt("CONVERSATIONS",104,420,1,MUTED);char chat_count[32];snprintf(chat_count,sizeof(chat_count),"%d SAVED",nexus_chats);txt(chat_count,104,454,2,WHITE);
+ panel(82,512,380,92,PANEL2,LINE);txt("LONG-TERM MEMORIES",104,530,1,MUTED);char mem_count[32];snprintf(mem_count,sizeof(mem_count),"%d SAVED",nexus_memories);txt(mem_count,104,564,2,WHITE);
+ panel(82,622,380,92,PANEL2,LINE);txt("MODEL SELECTION",104,640,1,MUTED);txt("MANAGED ON PHONE",104,674,1,WHITE);
+ panel(82,732,380,92,PANEL2,LINE);txt("CHATGPT ACCOUNT",104,750,1,MUTED);txt("PHONE SIGN-IN SESSION",104,784,1,WHITE);
+ txt("R1 SYNC / L3 NEW CHAT",90,910,1,CYAN);
  panel(530,142,1320,620,PANEL,PURPLE);txt("A CONVERSATION THAT CAN CONTINUE",580,190,2,WHITE);
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, export or erase stored memories.",610,452,2,WHITE);
@@ -293,7 +297,7 @@ static void draw_music32(int t){
  txt("are managed by the phone companion.",530,490,2,MUTED);
  txt("PHONE PLAYER IS SEPARATE FROM CONSOLE AUDIO.",530,548,1,MUTED);
  panel(530,610,590,82,PANEL2,CYAN);txt("R1  FIND PHONE + SYNC",560,638,2,WHITE);
- panel(530,710,590,82,PANEL2,PINK);txt("R2  OPEN ORBISWEB / WEBKIT",560,738,2,WHITE);
+ panel(530,710,590,82,PANEL2,PINK);txt("R2  LAUNCH ORBISWEB (WISP00001)",560,738,2,WHITE);
  panel(100,820,1020,100,PANEL2,LINE);txt("LINK STATUS",140,844,1,CYAN);txt(nexus_status,140,878,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MUSIC COLLECTION",1320,190,2,WHITE);
  char tracks[64],mixes[64];snprintf(tracks,sizeof(tracks),"%d SAVED TRACKS",nexus_tracks);snprintf(mixes,sizeof(mixes),"%d PLAYLISTS",nexus_playlists);
@@ -308,7 +312,7 @@ static void draw_library32(int t){
  nova_header("LIBRARY / YOUR COLLECTION",t);
  const char *n[]={"AI CONVERSATIONS","SAVED MEMORIES","WAVE TRACKS","WAVE PLAYLISTS","RECENT ACTIVITY"};
  int values[]={nexus_chats,nexus_memories,nexus_tracks,nexus_playlists,0};
- for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
+ for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];if(i==4)snprintf(count,sizeof(count),"PHONE");else snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
 }
 static int nova_file_exists(const char *path){FILE *f=fopen(path,"r");if(!f)return 0;fclose(f);return 1;}
 static void draw_settings32(int t){
@@ -329,8 +333,8 @@ static void draw_settings32(int t){
  txt("FEATURE STATUS",110,672,2,PURPLE);
  txt("AI REQUESTS: NATIVE HTTPS TO PHONE BACKEND",110,730,1,WHITE);
  txt("WAVE PHONE PLAYER + ORBISWEB HANDOFF",110,770,1,WHITE);
- txt("EMBEDDED WEBVIEW: NOT IN THIS BUILD",110,810,1,PINK);
- txt("WEBKIT + NATIVE AUDIO: ORBISWEB APP",980,730,1,CYAN);
+ txt("EMBEDDED WEBVIEW: NOT INCLUDED",110,810,1,PINK);
+ txt("WEBKIT + AUDIO: ORBISWEB SEPARATE APP",980,730,1,CYAN);
  txt("CONTROLLER: DUALSHOCK 4 / R1 REFRESHES LINK",980,770,1,CYAN);
  txt("R1: DISCOVER PHONE + SYNC     CIRCLE: BACK",980,810,1,MUTED);
 }
