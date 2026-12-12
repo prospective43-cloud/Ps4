@@ -23,6 +23,7 @@ jobs:
           node --check server.mjs
           node --check siwc.mjs
           node --check nexus-core.mjs
+          node --check pairing-core.mjs
           npm test
           cd ..
           test -s web/ai.html
