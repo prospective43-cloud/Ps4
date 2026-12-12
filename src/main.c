@@ -32,6 +32,12 @@ static size_t mem_size=0;
 static char *fb[BUFFERS]={0,0};
 static OrbisKernelEqueue queue=0;
 
+/* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
+static void boot_mark(const char *stage){
+ FILE *log=fopen("/data/nova/boot.log","a");
+ if(log){fprintf(log,"%s\\n",stage);fflush(log);fclose(log);}
+}
+
 static uint32_t px(RGB c){ return 0x80000000u|((uint32_t)c.r<<16)|((uint32_t)c.g<<8)|c.b; }
 static void rect(int x,int y,int w,int h,RGB c){
  if(x<0){w+=x;x=0;} if(y<0){h+=y;y=0;} if(x+w>W)w=W-x; if(y+h>H)h=H-y; if(w<=0||h<=0)return;
@@ -274,11 +280,18 @@ static void draw_settings32(int t){
 }
 
 int main(){
- mkdir("/data/nova",0777);FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
+ mkdir("/data/nova",0777);
+ FILE *boot=fopen("/data/nova/boot.log","w");if(boot){fputs("NOVA BOOT START\\n",boot);fclose(boot);}
+ boot_mark("main entered");
+ FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
+ boot_mark(us?"user service initialized":"user service unavailable");
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
- int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
+ boot_mark(pad>=0?"controller opened":"controller unavailable");
+ boot_mark("video init starting");
+ int rc=init_video();if(rc){char stage[64];snprintf(stage,sizeof(stage),"video init failed: %d",rc);boot_mark(stage);close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
+ boot_mark("video initialized");
  int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;selected_row=0;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
@@ -320,7 +333,9 @@ int main(){
    else if(page==4)draw_settings32((int)frame);
    else draw_home((int)frame,page);
    if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
-   if(flip(frame)!=0)break;
+   boot_mark("first frame rendered");
+   if(flip(frame)!=0){boot_mark("frame flip failed");break;}
+   if(frame==1)boot_mark("first frame presented");
    frame++;dirty=0;
   }
   /* Poll controller at 125 Hz; render and flip only after actual input. */
