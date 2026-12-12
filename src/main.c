@@ -35,7 +35,7 @@ static OrbisKernelEqueue queue=0;
 /* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
 static void boot_mark(const char *stage){
  FILE *log=fopen("/data/nova/boot.log","a");
- if(log){fprintf(log,"%s\\n",stage);fflush(log);fclose(log);}
+ if(log){fprintf(log,"%s\n",stage);fflush(log);fclose(log);}
 }
 
 static uint32_t px(RGB c){ return 0x80000000u|((uint32_t)c.r<<16)|((uint32_t)c.g<<8)|c.b; }
@@ -281,7 +281,7 @@ static void draw_settings32(int t){
 
 int main(){
  mkdir("/data/nova",0777);
- FILE *boot=fopen("/data/nova/boot.log","w");if(boot){fputs("NOVA BOOT START\\n",boot);fclose(boot);}
+ FILE *boot=fopen("/data/nova/boot.log","w");if(boot){fputs("NOVA BOOT START\n",boot);fclose(boot);}
  boot_mark("main entered");
  FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
