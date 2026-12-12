@@ -134,6 +134,8 @@ static void draw_music(int tick){
 
 static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
+static char latest_answer[520]="NO RESPONSE SYNCED YET";
+static char latest_title[100]="NOVA COMPANION";
 static void probe_backend(void){
  char base[256]={0},url[320]={0},reply[512]={0};int code=0;
  FILE *fp=fopen("/data/nova/backend.url","r");
@@ -147,6 +149,30 @@ static void probe_backend(void){
  else if(code>0)snprintf(network_status,sizeof(network_status),"HTTP ERROR %d",code);
  else snprintf(network_status,sizeof(network_status),"NETWORK ERROR %08X",(unsigned int)r);
 }
+static void sync_latest(void){
+ char base[256]={0},token[512]={0},url[320]={0},reply[8192]={0};int code=0;
+ FILE *fp=fopen("/data/nova/backend.url","r");
+ if(!fp){strncpy(network_status,"BACKEND URL FILE MISSING",sizeof(network_status)-1);return;}
+ if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}fclose(fp);
+ base[strcspn(base,"\\r\\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
+ fp=fopen("/data/nova/backend.token","r");
+ if(!fp){strncpy(network_status,"DEVICE LINK TOKEN MISSING",sizeof(network_status)-1);return;}
+ if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
+ token[strcspn(token,"\\r\\n")]=0;
+ snprintf(url,sizeof(url),"%s%sapi/native/latest",base,(base[strlen(base)-1]=='/')?"":"/");
+ int r=nova_net_get_auth(url,token,reply,sizeof(reply),&code);
+ if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"SYNC ERROR HTTP %d",code);return;}
+ const char *p=strstr(reply,"\\"title\\":\\"");
+ if(p){p+=9;size_t n=0;while(*p&&*p!='"'&&n+1<sizeof(latest_title)){if(*p=='\\\\'&&p[1])p++;latest_title[n++]=*p++;}latest_title[n]=0;}
+ p=strstr(reply,"\\"answer\\":\\"");
+ if(!p){strncpy(network_status,"NO ANSWER FIELD",sizeof(network_status)-1);return;}
+ p+=10;size_t n=0;
+ while(*p&&*p!='"'&&n+1<sizeof(latest_answer)){
+  if(*p=='\\\\'&&p[1]){p++;char ch=*p++;if(ch=='n')latest_answer[n++]=' ';else if(ch=='r'){}else if(ch=='t')latest_answer[n++]=' ';else latest_answer[n++]=ch;}
+  else latest_answer[n++]=*p++;
+ }
+ latest_answer[n]=0;strncpy(network_status,"LATEST RESPONSE SYNCED",sizeof(network_status)-1);
+}
 static int setting_values[6]={0,1,0,1,1,0};
 static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.1"};
 static int screen_rows(int page){return page==4?6:5;}
@@ -158,10 +184,10 @@ static void draw_ai32(int t){
  const char *m[]={"PROFILE AND PREFERENCES","PROJECTS AND GOALS","IMPORTANT CONVERSATIONS","MUSIC TASTE","PRIVATE NOTES"};
  for(int i=0;i<5;i++){int y=310+i*105;panel(82,y,380,78,PANEL2,i==selected_row?PURPLE:LINE);txt(m[i],104,y+29,1,i==selected_row?WHITE:MUTED);}
  panel(530,142,1320,620,PANEL,PURPLE);txt("A CONVERSATION THAT CAN CONTINUE",580,190,2,WHITE);
- panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("BACKEND REQUIRED / CONFIGURE YOUR PRIVATE AI PROVIDER.",610,310,2,WHITE);
+ panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
- panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("NATIVE NETWORK BRIDGE",610,578,1,CYAN);txt("STATUS:",610,630,2,MUTED);txt(network_status,760,630,2,PINK);
- panel(530,792,1320,200,PANEL,LINE);txt("MEMORY SAFETY",580,830,2,CYAN);txt("No API keys in the PKG. Private memory belongs in encrypted",580,882,2,MUTED);txt("backend or user-controlled storage, not a public repository.",580,922,2,MUTED);
+ panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS X TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
+ panel(530,792,1320,200,PANEL,LINE);txt("LATEST FROM YOUR PHONE",580,830,2,CYAN);txt(latest_title,580,872,1,PURPLE);txt(latest_answer,580,910,1,WHITE);
 }
 static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
@@ -212,7 +238,7 @@ int main(){
     if(pressed&ORBIS_PAD_BUTTON_LEFT)track_index=(track_index+5)%6;
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)track_index=(track_index+1)%6;
     if(pressed&ORBIS_PAD_BUTTON_CROSS)music_playing=!music_playing;
-   }else if(page==1 && (pressed&ORBIS_PAD_BUTTON_CROSS) && selected_row==0){probe_backend();}
+   }else if(page==1 && (pressed&ORBIS_PAD_BUTTON_CROSS) && selected_row==0){sync_latest();}
    else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
     setting_values[selected_row]=!setting_values[selected_row];
     if(selected_row==3)setting_states[3]=setting_values[3]?"VIOLET NEON":"DIM MODE";
