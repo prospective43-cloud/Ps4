@@ -140,6 +140,7 @@ static char latest_title[100]="NOVA COMPANION";
 static char native_prompt[256]="";
 static size_t native_prompt_len=0;
 static int native_key=0;
+static int native_shift=0;
 static char native_conversation_id[80]="";
 static const char native_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,?!";
 static const int native_key_count=(int)(sizeof(native_keys)-1);
@@ -231,7 +232,7 @@ static void draw_ai32(int t){
  panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);
  panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);
  panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);
- for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};txt(ch,x,y,1,WHITE);}
+ for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};if(native_shift&&ch[0]>='A'&&ch[0]<='Z')ch[0]=(char)(ch[0]+32);txt(ch,x,y,1,WHITE);} txt("L2 SHIFT / L3 NEW CHAT / R3 CLEAR",1300,606,1,MUTED);
 }
 static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
@@ -276,8 +277,7 @@ int main(){
    if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
   }else{
    if(pressed&ORBIS_PAD_BUTTON_CIRCLE){opened=0;selected_row=0;}
-   if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);
-   if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);
+   if(page!=1){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
    if(page==2){
     if(pressed&ORBIS_PAD_BUTTON_LEFT)track_index=(track_index+5)%6;
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)track_index=(track_index+1)%6;
@@ -287,11 +287,14 @@ int main(){
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)native_key=(native_key+1)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_UP)native_key=(native_key-18+native_key_count)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_DOWN)native_key=(native_key+18)%native_key_count;
-    if((pressed&ORBIS_PAD_BUTTON_CROSS)&&native_prompt_len+1<sizeof(native_prompt)){native_prompt[native_prompt_len++]=native_keys[native_key];native_prompt[native_prompt_len]=0;}
+    if((pressed&ORBIS_PAD_BUTTON_CROSS)&&native_prompt_len+1<sizeof(native_prompt)){char ch=native_keys[native_key];if(native_shift&&ch>='A'&&ch<='Z')ch=(char)(ch+32);native_prompt[native_prompt_len++]=ch;native_prompt[native_prompt_len]=0;}
     if((pressed&ORBIS_PAD_BUTTON_SQUARE)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
     if(pressed&ORBIS_PAD_BUTTON_TRIANGLE)send_native_prompt();
     if((pressed&ORBIS_PAD_BUTTON_L1)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
     if((pressed&ORBIS_PAD_BUTTON_R1))sync_latest();
+    if((pressed&ORBIS_PAD_BUTTON_L2))native_shift=!native_shift;
+    if((pressed&ORBIS_PAD_BUTTON_L3)){native_conversation_id[0]=0;latest_answer[0]=0;strncpy(latest_title,"NEW CONVERSATION",sizeof(latest_title)-1);strncpy(network_status,"NEW CHAT READY",sizeof(network_status)-1);}
+    if((pressed&ORBIS_PAD_BUTTON_R3)){native_prompt[0]=0;native_prompt_len=0;}
    }
    else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
     setting_values[selected_row]=!setting_values[selected_row];
