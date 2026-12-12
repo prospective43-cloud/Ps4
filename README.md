@@ -38,7 +38,7 @@ The Wave companion uses YouTube's official embedded player. It does not extract 
 
 Never put `AI_API_KEY` in the browser page, GitHub repository, or PS4 PKG. The phone administrator uses `Authorization: Bearer NOVA_TOKEN`; paired PS4 devices receive separate revocable tokens. The backend expects a Bearer token for protected API routes. The JSON store is access-restricted at the file level but is not encrypted at rest by this starter implementation; use encrypted persistent storage on the host for sensitive memories.
 
-Before deployment, run `npm test` inside `backend/` to validate memory ranking, context compaction and media-library input normalization. The CI workflow also parses the inline JavaScript in both companion pages.\n\n## Use the companions
+Before deployment, run `npm test` inside `backend/` to validate memory ranking, context compaction and media-library input normalization, one-time pairing validation and device-token hashing. The CI workflow also parses the inline JavaScript in both companion pages.\n\n## Use the companions
 
 Host `web/ai.html` and `web/player.html` on a static web host. Enter the backend URL and private NOVA token in the page. The AI page sends chat requests to `POST /api/chat` and can save memories through `POST /api/memory`. The Wave page searches YouTube through `GET /api/youtube/search?q=...` and plays the selected video through YouTube's official IFrame Player API. Saved queues persist in the browser, while the saved library and named playlists sync through authenticated backend endpoints. Wave search results are cached for five minutes to reduce repeat provider requests. The AI engine ranks saved memories against the latest user message, then compacts the conversation window before sending context to the provider.
 
@@ -64,10 +64,10 @@ make pkg
 The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. The native renderer redraws only after controller input or another state change, then waits for the framebuffer flip; it does not continuously animate or burn CPU on idle frames. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
 
 ## Controls
-- D-pad left/right/up/down: navigate sections and lists.
-- Cross: open a module / toggle supported local settings / demo music controls.
-- Circle: return to the dashboard.
-- In the Wave demo, left/right changes the selected demo track. This is not audio playback inside the native shell.
+- On the dashboard: D-pad left/right/up/down changes the selected section; Cross opens it.
+- In AI Studio: D-pad moves around the on-screen keyboard; Cross types; Square deletes one character; Triangle sends the prompt or claims a six-digit pairing code when the device is not linked; L2 switches case; L1 deletes; R1 syncs the latest response; L3 starts a new conversation; R3 clears the prompt.
+- In Wave: R1 refreshes the backend connection and collection counts. Playback is handled by the phone browser companion, not the native PS4 shell.
+- Circle returns to the dashboard from a module.
 
 ## Security
 Never commit API keys, passwords, private tokens, or personal credentials to this repository or to a PKG.
