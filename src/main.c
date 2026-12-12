@@ -51,6 +51,23 @@ static void boot_mark(const char *stage){
  if(log){fprintf(log,"%s\n",stage);fflush(log);fclose(log);}
 }
 
+/* Keep device credentials private and replace them atomically. */
+static int save_private_text(const char *path,const char *value){
+ char temporary[384];
+ int n=snprintf(temporary,sizeof(temporary),"%s.tmp",path);
+ if(n<0||(size_t)n>=sizeof(temporary))return -1;
+ FILE *fp=fopen(temporary,"w");
+ if(!fp)return -2;
+ int failed=0;
+ if(fputs(value,fp)==EOF||fputc('\n',fp)==EOF)failed=1;
+ if(fflush(fp)!=0)failed=1;
+ if(fclose(fp)!=0)failed=1;
+ if(failed){unlink(temporary);return -3;}
+ if(chmod(temporary,0600)!=0){unlink(temporary);return -4;}
+ if(rename(temporary,path)!=0){unlink(temporary);return -5;}
+ return 0;
+}
+
 static uint32_t px(RGB c){ return 0x80000000u|((uint32_t)c.r<<16)|((uint32_t)c.g<<8)|c.b; }
 static void rect(int x,int y,int w,int h,RGB c){
  if(x<0){w+=x;x=0;} if(y<0){h+=y;y=0;} if(x+w>W)w=W-x; if(y+h>H)h=H-y; if(w<=0||h<=0)return;
@@ -191,9 +208,9 @@ static void send_native_prompt(void){
   if(pair_result!=0||code!=200){snprintf(network_status,sizeof(network_status),"PAIR ERR %d HTTP %d",pair_result,code);boot_mark("phone pairing request failed");return;}
   json_unescape_field(pair_reply,"deviceToken",token,sizeof(token));
   if(strlen(token)<32){strncpy(network_status,"PAIR RESPONSE INVALID",sizeof(network_status)-1);return;}
-  fp=fopen("/data/nova/backend.token","w");
-  if(!fp){strncpy(network_status,"CANNOT SAVE DEVICE TOKEN",sizeof(network_status)-1);return;}
-  fputs(token,fp);fclose(fp);
+  if(save_private_text("/data/nova/backend.token",token)!=0){
+   strncpy(network_status,"CANNOT SAVE DEVICE TOKEN",sizeof(network_status)-1);return;
+  }
   native_prompt[0]=0;native_prompt_len=0;
   strncpy(network_status,"PHONE LINKED / TOKEN SAVED",sizeof(network_status)-1);
   return;
@@ -212,7 +229,8 @@ static void send_native_prompt(void){
  json_unescape_field(reply,"id",native_conversation_id,sizeof(native_conversation_id));
  json_unescape_field(reply,"answer",latest_answer,sizeof(latest_answer));
  strncpy(latest_title,"NOVA / NATIVE CHAT",sizeof(latest_title)-1);
- fp=fopen("/data/nova/conversation.id","w");if(fp){fputs(native_conversation_id,fp);fclose(fp);}
+ if(save_private_text("/data/nova/conversation.id",native_conversation_id)!=0)
+  boot_mark("conversation ID could not be saved");
  native_prompt[0]=0;native_prompt_len=0;
  strncpy(network_status,"AI RESPONSE RECEIVED",sizeof(network_status)-1);
 }
