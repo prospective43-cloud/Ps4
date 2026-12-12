@@ -114,9 +114,9 @@ const server=http.createServer(async(req,res)=>{
       const ip=req.socket.remoteAddress||"unknown",now=Date.now(),slot=pairAttempts.get(ip)||{start:now,count:0};
       if(now-slot.start>60000){slot.start=now;slot.count=0;}slot.count++;pairAttempts.set(ip,slot);
       if(slot.count>12)return json(res,429,{error:"Pairing attempt limit reached. Wait one minute."});
-      const b=await body(req),code=String(b.code||"").replace(/\\s/g,"");
+      const b=await body(req),code=String(b.code||"").replace(/\s/g,"");
       if(!activePairCode||activePairCode.expiresAt<now||activePairCode.attempts>=8){activePairCode=null;return json(res,410,{error:"Pairing code expired. Generate a new code on your phone."});}
-      if(!/^\\d{6}$/.test(code)||!safeEqual(code,activePairCode.code)){activePairCode.attempts++;return json(res,401,{error:"Pairing code is incorrect."});}
+      if(!/^\d{6}$/.test(code)||!safeEqual(code,activePairCode.code)){activePairCode.attempts++;return json(res,401,{error:"Pairing code is incorrect."});}
       activePairCode=null;
       const deviceToken=randomBytes(32).toString("hex"),device={id:randomUUID(),label:String(b.label||"NOVA PS4").slice(0,60),tokenHash:hashToken(deviceToken),createdAt:new Date().toISOString(),revoked:false};
       await updateStore(store=>{store.devices.unshift(device);store.devices=store.devices.slice(0,20);});
