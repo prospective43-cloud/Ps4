@@ -34,7 +34,7 @@ static uint32_t px(RGB c){ return 0x80000000u|((uint32_t)c.r<<16)|((uint32_t)c.g
 static void rect(int x,int y,int w,int h,RGB c){
  if(x<0){w+=x;x=0;} if(y<0){h+=y;y=0;} if(x+w>W)w=W-x; if(y+h>H)h=H-y; if(w<=0||h<=0)return;
  uint32_t v=px(c);uint64_t pair=((uint64_t)v<<32)|v;uint32_t *p=(uint32_t*)fb[active];
- for(int yy=0;yy<h;yy++){uint32_t *r=p+(y+yy)*W+x;int xx=0;for(;xx+1<w;xx+=2)((uint64_t*)r)[xx/2]=pair;if(xx<w)r[xx]=v;}
+ for(int yy=0;yy<h;yy++){uint32_t *r=p+(y+yy)*W+x;int xx=0;if(((uintptr_t)r&7u)&&w>0){r[0]=v;xx=1;}for(;xx+1<w;xx+=2)((uint64_t*)(r+xx))[0]=pair;if(xx<w)r[xx]=v;}
 }
 static void line(int x,int y,int w,int h,RGB c){rect(x,y,w,h,c);}
 static int glyph(char c){ if(c>='a'&&c<='z')c-=32; if(c>='A'&&c<='Z')return c-'A'; if(c>='0'&&c<='9')return 26+c-'0'; return -1; }
