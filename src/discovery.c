@@ -65,7 +65,7 @@ int nova_discover_backend(char *out, size_t out_size) {
     mkdir("/data/nova", 0777);
     FILE *fp = fopen("/data/nova/backend.url.tmp", "w");
     if (!fp) return -10;
-    if (fprintf(fp, "%s\\n", out) < 0) { fclose(fp); unlink("/data/nova/backend.url.tmp"); return -11; }
+    if (fprintf(fp, "%s\n", out) < 0) { fclose(fp); unlink("/data/nova/backend.url.tmp"); return -11; }
     if (fclose(fp) != 0) { unlink("/data/nova/backend.url.tmp"); return -12; }
     if (rename("/data/nova/backend.url.tmp", "/data/nova/backend.url") != 0) {
         unlink("/data/nova/backend.url.tmp");
