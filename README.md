@@ -10,7 +10,9 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - Home, AI Studio, Wave Music, Library and Settings sections.
 - Purple / cyan / magenta visual identity and animated starfield.
 - Six-item settings navigation and local preference toggles.
-- Native HTTPS GET/POST transport using OpenOrbis SceNet/SceSsl/SceHttp with platform certificate verification left enabled.\n- AI Studio includes a backend connectivity probe (Cross on the first AI Studio row).\n- CI builds and validates the PS4 PKG.
+- Native HTTPS GET/POST transport using OpenOrbis SceNet/SceSsl/SceHttp with platform certificate verification left enabled.
+- AI Studio includes a backend connectivity probe (Cross on the first AI Studio row).
+- CI builds and validates the PS4 PKG.
 
 ### Web companions
 - `web/ai.html`: AI chat UI with conversation continuity and saved-memory controls.
