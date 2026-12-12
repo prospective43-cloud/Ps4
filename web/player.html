@@ -17,7 +17,7 @@ main{max-width:1440px;margin:auto}.brand{letter-spacing:.28em;color:var(--cyan);
 <section class="card"><div class="field"><label class="muted" for="backend">NOVA BACKEND URL</label><input id="backend" placeholder="http://127.0.0.1:8787"></div><div class="field"><label class="muted" for="token">NOVA PHONE ADMIN TOKEN</label><input id="token" type="password" autocomplete="off" placeholder="Phone admin token, not an AI key"></div>
 <div class="sectionhead"><h2>Discover music</h2><span class="muted">YOUTUBE</span></div><div class="top"><input id="q" placeholder="Song, artist, album, live set..."><button id="search">SEARCH</button></div><div id="results" class="results"></div>
 <div class="tabs"><button class="secondary active" id="queueTab">QUEUE</button><button class="secondary" id="libraryTab">SAVED LIBRARY</button><button class="secondary" id="playlistsTab">PLAYLISTS</button></div><div id="queue" class="queue"></div>
-<div class="controls"><button class="secondary" id="clearQueue">CLEAR QUEUE</button><button class="secondary" id="saveLibrary">SYNC LIBRARY</button><button class="secondary" id="createPlaylist">＋ CREATE PLAYLIST</button><button class="secondary" id="syncPlaylists">SYNC PLAYLISTS</button></div>
+<div class="controls"><button class="secondary" id="clearQueue">CLEAR QUEUE</button><button class="secondary" id="saveLibrary">SYNC LIBRARY</button><button class="secondary" id="createPlaylist">＋ CREATE PLAYLIST</button><button class="secondary" id="syncPlaylists">SYNC PLAYLISTS</button></div><div class="controls"><button class="secondary" id="exportWave">EXPORT WAVE BACKUP</button><button class="secondary" id="importWave">IMPORT WAVE BACKUP</button><input id="waveBackupFile" type="file" accept="application/json,.json" hidden></div>
 </section></div><p class="foot">Playback uses YouTube's official IFrame Player API. Ads, availability, region limits and account restrictions remain controlled by YouTube. Queue and saved library are stored locally in this browser and can also be synced to your private NOVA backend.</p></main>
 <script>
 let player=null,ready=false,queue=[],library=[],playlists=[],index=-1,shuffle=false,repeat=0,viewMode="queue",dragging=false;
@@ -42,6 +42,34 @@ function removeQueue(i){const removedCurrent=i===index;queue.splice(i,1);if(i<in
 
 function removeSaved(id){library=library.filter(x=>x.id!==id);persistLocal();renderQueue();if(base())syncLibrary(true)}
 function persistLocal(){try{localStorage.setItem("nova.wave.queue",JSON.stringify(queue));localStorage.setItem("nova.wave.library",JSON.stringify(library));localStorage.setItem("nova.wave.playlists",JSON.stringify(playlists))}catch{}}
+function safeImportTracks(value){
+ if(!Array.isArray(value))return [];
+ return value.slice(0,200).filter(t=>t&&typeof t.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(t.id)).map(t=>({id:t.id,title:String(t.title||"Untitled").slice(0,180),channel:String(t.channel||"").slice(0,120),thumbnail:String(t.thumbnail||"").slice(0,600)}));
+}
+function exportWaveBackup(){
+ const data={format:"nova-wave-backup",version:1,exportedAt:new Date().toISOString(),queue,library,playlists};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="nova-wave-backup.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ status("Wave backup exported.");
+}
+async function importWaveBackup(file){
+ if(!file)return;
+ if(file.size>1024*1024){status("Backup file is too large (1 MB maximum).");return}
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.format!=="nova-wave-backup"||data.version!==1)throw new Error("This is not a supported NOVA Wave backup.");
+  queue=safeImportTracks(data.queue);
+  library=safeImportTracks(data.library);
+  playlists=Array.isArray(data.playlists)?data.playlists.slice(0,50).filter(p=>p&&typeof p.id==="string").map(p=>({id:p.id.slice(0,80),title:String(p.title||"Untitled playlist").slice(0,100),tracks:safeImportTracks(p.tracks)})):[];
+  index=-1;persistLocal();renderTabs();renderQueue();
+  if(ready)player.stopVideo();
+  $("trackTitle").textContent="Choose something to play";
+  status("Wave backup imported locally. Sync library and playlists to copy it to NOVA.");
+ }catch(error){status(error.message||"Could not import Wave backup.")}
+ finally{$("waveBackupFile").value=""}
+}
 async function syncLibrary(upload){if(!base())return;try{if(upload){const r=await fetch(base()+"/api/wave/library",{method:"PUT",headers:headers(),body:JSON.stringify({tracks:library})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Sync failed");status("Saved library synced to NOVA backend.")}else{const r=await fetch(base()+"/api/wave/library",{headers:headers()});const d=await r.json();if(!r.ok)throw new Error(d.error||"Sync failed");if(Array.isArray(d.tracks)){const remoteIds=new Set(d.tracks.map(x=>x.id));const localOnly=library.filter(x=>!remoteIds.has(x.id));library=[...d.tracks,...localOnly];persistLocal();renderQueue();if(localOnly.length)await syncLibrary(true)}}}catch(e){status(e.message)}}
 $("search").onclick=searchMusic;$("q").addEventListener("keydown",e=>{if(e.key==="Enter")searchMusic()});
 $("prev").onclick=()=>{if(ready&&player.getCurrentTime()>3)player.seekTo(0,true);else playAt(Math.max(0,index-1))};$("next").onclick=advance;$("toggle").onclick=()=>{if(!ready)return;if(player.getPlayerState()===1)player.pauseVideo();else if(index>=0)player.playVideo();else if(queue.length)playAt(0)};
@@ -53,7 +81,7 @@ $("clearQueue").onclick=()=>{queue=[];index=-1;persistLocal();renderQueue();if(r
 $("saveLibrary").onclick=()=>syncLibrary(true);
 function createPlaylist(){if(!queue.length){status("Add tracks to the queue before creating a playlist.");return}const title=prompt("Name this NOVA playlist:");if(!title||!title.trim())return;playlists.unshift({id:"nova-"+Date.now().toString(36),title:title.trim().slice(0,100),tracks:[...queue]});persistLocal();viewMode="playlists";renderTabs();renderQueue();syncPlaylists(true);status("Playlist created.")}
 async function syncPlaylists(upload){if(!base())return;try{if(upload){const r=await fetch(base()+"/api/wave/playlists",{method:"PUT",headers:headers(),body:JSON.stringify({playlists})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Playlist sync failed");status("Playlists synced to NOVA.")}else{const r=await fetch(base()+"/api/wave/playlists",{headers:headers()});const d=await r.json();if(!r.ok)throw new Error(d.error||"Playlist sync failed");if(Array.isArray(d.playlists)){const remoteIds=new Set(d.playlists.map(x=>x.id));const localOnly=playlists.filter(x=>!remoteIds.has(x.id));playlists=[...d.playlists,...localOnly];persistLocal();if(viewMode==="playlists")renderQueue();if(localOnly.length)await syncPlaylists(true)}}}catch(e){status(e.message)}}
-$("createPlaylist").onclick=createPlaylist;$("syncPlaylists").onclick=()=>syncPlaylists(true);
+$("createPlaylist").onclick=createPlaylist;$("syncPlaylists").onclick=()=>syncPlaylists(true);$("exportWave").onclick=exportWaveBackup;$("importWave").onclick=()=>$("waveBackupFile").click();$("waveBackupFile").addEventListener("change",event=>importWaveBackup(event.target.files?.[0]));
 setInterval(()=>{if(document.hidden||!ready||!player||dragging)return;const d=player.getDuration()||0,t=player.getCurrentTime()||0;$("seek").value=d?Math.round(t/d*1000):0;$("elapsed").textContent=fmt(t);$("duration").textContent=fmt(d)},1000);
 try{queue=JSON.parse(localStorage.getItem("nova.wave.queue")||"[]");library=JSON.parse(localStorage.getItem("nova.wave.library")||"[]");playlists=JSON.parse(localStorage.getItem("nova.wave.playlists")||"[]")}catch{queue=[];library=[];playlists=[]}renderTabs();renderQueue();
 $("backend").addEventListener("change",()=>{syncLibrary(false);syncPlaylists(false)});
