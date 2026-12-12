@@ -59,10 +59,14 @@ async function body(req) {
 }
 async function loadStore() {
   await mkdir(DATA_DIR,{recursive:true});
-  try {
-    const value=JSON.parse(await readFile(STORE,"utf8"));
-    return {memories:Array.isArray(value.memories)?value.memories:[],conversations:Array.isArray(value.conversations)?value.conversations:[],wave:Array.isArray(value.wave)?value.wave:[],playlists:Array.isArray(value.playlists)?value.playlists:[]};
-  } catch { return { memories: [], conversations: [], wave: [], playlists: [] }; }
+  let raw;
+  try { raw=await readFile(STORE,"utf8"); }
+  catch(error) { if(error.code==="ENOENT")return {memories:[],conversations:[],wave:[],playlists:[]};throw error; }
+  let value;
+  try { value=JSON.parse(raw); }
+  catch { throw new Error("NOVA data store is not valid JSON. Preserve the file and restore a backup before writing new data."); }
+  if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("NOVA data store has an invalid root structure.");
+  return {memories:Array.isArray(value.memories)?value.memories:[],conversations:Array.isArray(value.conversations)?value.conversations:[],wave:Array.isArray(value.wave)?value.wave:[],playlists:Array.isArray(value.playlists)?value.playlists:[]};
 }
 async function saveStore(store) {
   await mkdir(DATA_DIR,{recursive:true});
