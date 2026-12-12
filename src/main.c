@@ -13,6 +13,7 @@ typedef unsigned int u_int;
 #include <orbis/VideoOut.h>
 #include <orbis/UserService.h>
 #include <orbis/Pad.h>
+#include <orbis/SystemService.h>
 
 #define W 1920
 #define H 1080
@@ -34,7 +35,7 @@ static size_t mem_size=0;
 static char *fb[BUFFERS]={0,0};
 static OrbisKernelEqueue queue=0;
 extern int32_t sceSysmoduleLoadModuleInternal(uint32_t moduleId);
-extern int32_t sceSystemServiceLaunchWebBrowser(const char *uri, void *reserved);
+static int nova_active_user_id=-1;
 
 /* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
 static void boot_mark(const char *stage){
@@ -215,16 +216,19 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
   while(*p==' ')p++;
  }
 }
-static void open_youtube_on_ps4(void){
- char url[512]="https://www.youtube.com/";
- FILE *fp=fopen("/data/nova/youtube.url","r");
- if(fp){if(fgets(url,sizeof(url),fp))url[strcspn(url,"\r\n")]=0;fclose(fp);}
- if(!url[0]){strncpy(network_status,"YOUTUBE URL EMPTY",sizeof(network_status)-1);return;}
- sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
- boot_mark("launching PS4 system browser");
- int rc=sceSystemServiceLaunchWebBrowser(url,0);
- if(rc<0){snprintf(network_status,sizeof(network_status),"BROWSER LAUNCH ERROR %d",rc);boot_mark("system browser launch failed");}
- else{strncpy(network_status,"YOUTUBE OPENED IN PS4 BROWSER",sizeof(network_status)-1);boot_mark("system browser launch requested");}
+static void open_orbisweb_on_ps4(void){
+ int mod=sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
+ if(mod<0){snprintf(network_status,sizeof(network_status),"SYSTEM SERVICE ERROR %d",mod);return;}
+ LncAppParam param={0};
+ param.size=sizeof(param);
+ param.user_id=(uint32_t)(nova_active_user_id>=0?nova_active_user_id:0);
+ param.app_opt=0;
+ param.LaunchAppCheck_flag=LaunchApp_None;
+ const char *args[]={NULL};
+ boot_mark("requesting OrbisWeb external WebKit app");
+ int rc=sceLncUtilLaunchApp("WISP00001",args,&param);
+ if(rc<0){snprintf(network_status,sizeof(network_status),"ORBISWEB NOT LAUNCHED %d",rc);boot_mark("OrbisWeb launch failed; check WISP00001 install and firmware");}
+ else{strncpy(network_status,"ORBISWEB LAUNCH REQUESTED",sizeof(network_status)-1);boot_mark("OrbisWeb launch requested");}
 }
 static void sync_latest(void){
  mkdir("/data/nova",0777);
@@ -280,7 +284,7 @@ static void draw_music32(int t){
  txt("are managed by the phone companion.",530,490,2,MUTED);
  txt("PHONE PLAYER IS SEPARATE FROM CONSOLE AUDIO.",530,548,1,MUTED);
  panel(530,610,590,82,PANEL2,CYAN);txt("R1  FIND PHONE + SYNC",560,638,2,WHITE);
- panel(530,710,590,82,PANEL2,PINK);txt("R2  OPEN YOUTUBE ON PS4",560,738,2,WHITE);
+ panel(530,710,590,82,PANEL2,PINK);txt("R2  OPEN ORBISWEB / WEBKIT",560,738,2,WHITE);
  panel(100,820,1020,100,PANEL2,LINE);txt("LINK STATUS",140,844,1,CYAN);txt(nexus_status,140,878,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MUSIC COLLECTION",1320,190,2,WHITE);
  char tracks[64],mixes[64];snprintf(tracks,sizeof(tracks),"%d SAVED TRACKS",nexus_tracks);snprintf(mixes,sizeof(mixes),"%d PLAYLISTS",nexus_playlists);
@@ -315,9 +319,9 @@ static void draw_settings32(int t){
  panel(70,630,1780,260,PANEL,LINE);
  txt("FEATURE STATUS",110,672,2,PURPLE);
  txt("AI REQUESTS: NATIVE HTTPS TO PHONE BACKEND",110,730,1,WHITE);
- txt("WAVE / YOUTUBE: OFFICIAL PLAYER IN PHONE BROWSER",110,770,1,WHITE);
+ txt("WAVE PHONE PLAYER + ORBISWEB HANDOFF",110,770,1,WHITE);
  txt("EMBEDDED WEBVIEW: NOT IN THIS BUILD",110,810,1,PINK);
- txt("YOUTUBE AUDIO: PS4 SYSTEM BROWSER BRIDGE",980,730,1,CYAN);
+ txt("WEBKIT + NATIVE AUDIO: ORBISWEB APP",980,730,1,CYAN);
  txt("CONTROLLER: DUALSHOCK 4 / R1 REFRESHES LINK",980,770,1,CYAN);
  txt("R1: DISCOVER PHONE + SYNC     CIRCLE: BACK",980,810,1,MUTED);
 }
@@ -328,7 +332,7 @@ int main(){
  boot_mark("main entered");
  FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up={0};up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
- int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
+ int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);nova_active_user_id=uid;
  boot_mark(us?"user service initialized":"user service unavailable");
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
  boot_mark(pad>=0?"controller opened":"controller unavailable");
@@ -352,7 +356,7 @@ int main(){
    if(page!=1&&page!=4){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
    if(page==2){
     if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
-    if(pressed&ORBIS_PAD_BUTTON_R2)open_youtube_on_ps4();
+    if(pressed&ORBIS_PAD_BUTTON_R2)open_orbisweb_on_ps4();
    }else if(page==1){
     if(pressed&ORBIS_PAD_BUTTON_LEFT)native_key=(native_key+native_key_count-1)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)native_key=(native_key+1)%native_key_count;
