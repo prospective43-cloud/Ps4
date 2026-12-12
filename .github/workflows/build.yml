@@ -18,7 +18,8 @@ jobs:
       - name: Prepare icon asset
         run: |
           mkdir -p package-assets
-          curl -fsSL https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/hello_world/sce_sys/icon0.png -o package-assets/icon0.png
+          python -m pip install --quiet pillow
+          python assets/create_icon.py
           test -s package-assets/icon0.png
 
       - name: Inspect OpenOrbis toolchain packaging tools
