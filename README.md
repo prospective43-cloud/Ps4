@@ -16,13 +16,16 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - Wave R2 can launch the separate OrbisWeb application (`WISP00001`) for a real WebKit browser and its native PS4 audio-output path. OrbisWeb is not embedded or bundled into NOVA; its documented console tests are PS4 base/Slim 13.52 and PS4 Pro 14.00, so firmware 11.50 compatibility is unverified.
 - CI builds and validates the PS4 PKG and checks the generated SELF and GP4 manifest.
 
+### Android companion setup
+- In `backend/`, run `bash start-termux.sh`. It creates a persistent phone admin token, enables UDP discovery, starts the server and requests a Termux wake lock. Optional provider keys go in `$HOME/.nova.env` using `backend/nova.env.example` as a template.
+
 ### External browser and audio
 - [OrbisWeb official releases](https://github.com/iHaiDeeZ/OrbisWeb/releases/latest). Install separately, then Wave → R2 launches Title ID `WISP00001`; if it is absent, NOVA falls back to the PS4 system browser. Use OrbisWeb for web pages and its native audio output. NOVA does not claim this is an embedded WebView or that OrbisWeb is tested on firmware 11.50.
 
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
 - `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library, named playlists synced to the backend, and validated JSON export/import backups.
-- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates with a previous-version `memory.json.bak` backup, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
+- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates with a previous-version `memory.json.bak` backup, relevance-ranked bilingual memory context with Arabic diacritic normalization, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, authenticated Wave library/playlist APIs, and one-time device pairing with revocation.
 
 ## Important architecture boundary
 
