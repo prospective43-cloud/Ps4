@@ -12,7 +12,7 @@ export function makeDiscoveryReply(message, httpPort) {
 
 export function parseDiscoveryReply(message) {
   const text = Buffer.isBuffer(message) ? message.toString("utf8") : String(message || "");
-  const match = /^NOVA_NEXUS_V1\\|(\\d{1,5})$/.exec(text);
+  const match = /^NOVA_NEXUS_V1\|(\d{1,5})$/.exec(text);
   if (!match) return null;
   const port = Number(match[1]);
   return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
