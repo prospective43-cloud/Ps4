@@ -166,7 +166,7 @@ static void send_native_prompt(void){
   return;
  }
  if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- token[strcspn(token,"\\r\\n")]=0;
+  token[strcspn(token,"\r\n")]=0;
  char escaped[768];size_t j=0;
  for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\')escaped[j++]='\\';if(ch>=32)escaped[j++]=(char)ch;}
  escaped[j]=0;
