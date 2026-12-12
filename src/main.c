@@ -44,7 +44,6 @@ typedef struct {
  uint64_t crash_report;
  int32_t launch_check_flag;
 } NovaLncAppParam;
-extern int32_t sceSystemServiceLaunchApp(const char *title_id,const char *argv[],NovaLncAppParam *param);
 
 /* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
 static void boot_mark(const char *stage){
