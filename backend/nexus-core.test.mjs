@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
+import { createPairingCode, normalizePairingCode, isPairingCode, hashDeviceToken } from "./pairing-core.mjs";
 
 test("memory ranking prefers facts related to the latest question",()=>{
   const memories=[
@@ -42,4 +43,25 @@ test("playlist normalization bounds playlist and track collections",()=>{
   assert.equal(playlists[0].title,"Night Drive");
   assert.equal(playlists[0].tracks.length,1);
   assert.equal(normalizePlaylists([{id:""}]).length,0);
+});
+
+test("pairing codes are six digits, expire after three minutes, and start with zero attempts",()=>{
+  const pair=createPairingCode(1000);
+  assert.match(pair.code,/^\\d{6}$/);
+  assert.equal(pair.expiresAt,181000);
+  assert.equal(pair.attempts,0);
+});
+
+test("pairing code normalization accepts whitespace but rejects malformed codes",()=>{
+  assert.equal(normalizePairingCode(" 123 456 "),"123456");
+  assert.equal(isPairingCode("123 456"),true);
+  assert.equal(isPairingCode("12x456"),false);
+  assert.equal(isPairingCode("12345"),false);
+});
+
+test("device tokens are stored as one-way SHA-256 digests",()=>{
+  const token="a".repeat(64),digest=hashDeviceToken(token);
+  assert.equal(digest.length,64);
+  assert.notEqual(digest,token);
+  assert.equal(hashDeviceToken(token),digest);
 });
