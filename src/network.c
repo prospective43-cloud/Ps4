@@ -12,8 +12,7 @@ static int net_pool=-1, ssl_ctx=-1, http_ctx=-1, net_ready=0;
 
 int nova_net_init(void){
  if(net_ready)return 0;
- int r=sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET);
- if(r<0 && sceSysmoduleIsLoaded(ORBIS_SYSMODULE_INVALID)<0) return r;
+ int r=sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET); if(r<0)return r;
  r=sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_HTTP); if(r<0)return r;
  r=sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SSL); if(r<0)return r;
  r=sceNetInit(); if(r<0)return r;
