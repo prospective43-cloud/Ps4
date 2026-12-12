@@ -108,7 +108,7 @@ const server=http.createServer(async(req,res)=>{
         const result=await createResponse([{role:"system",content:system},...history],b.model||AI_MODEL);
         answer=result.answer;usedModel=result.model;
       }else{
-        const upstream=await fetch(AI_URL.replace(/\\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
+        const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
         const data=await upstream.json().catch(()=>({}));
         if(!upstream.ok)return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
         answer=data.choices?.[0]?.message?.content;
