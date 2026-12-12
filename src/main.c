@@ -15,6 +15,7 @@ typedef unsigned int u_int;
 
 #define W 1920
 #define H 1080
+#define NOVA_MOD_SYSTEM_SERVICE 0x80000010
 #define FB_BYTES ((size_t)W * H * 4)
 #define BUFFERS 2
 
@@ -31,6 +32,8 @@ static off_t mem_off=0;
 static size_t mem_size=0;
 static char *fb[BUFFERS]={0,0};
 static OrbisKernelEqueue queue=0;
+extern int32_t sceSysmoduleLoadModuleInternal(uint32_t moduleId);
+extern int32_t sceSystemServiceLaunchWebBrowser(const char *uri, void *reserved);
 
 /* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
 static void boot_mark(const char *stage){
@@ -201,6 +204,17 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
   while(*p==' ')p++;
  }
 }
+static void open_youtube_on_ps4(void){
+ char url[512]="https://www.youtube.com/";
+ FILE *fp=fopen("/data/nova/youtube.url","r");
+ if(fp){if(fgets(url,sizeof(url),fp))url[strcspn(url,"\\r\\n")]=0;fclose(fp);}
+ if(!url[0]){strncpy(network_status,"YOUTUBE URL EMPTY",sizeof(network_status)-1);return;}
+ sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
+ boot_mark("launching PS4 system browser");
+ int rc=sceSystemServiceLaunchWebBrowser(url,0);
+ if(rc<0){snprintf(network_status,sizeof(network_status),"BROWSER LAUNCH ERROR %d",rc);boot_mark("system browser launch failed");}
+ else{strncpy(network_status,"YOUTUBE OPENED IN PS4 BROWSER",sizeof(network_status)-1);boot_mark("system browser launch requested");}
+}
 static void sync_latest(void){
  mkdir("/data/nova",0777);
  char base[256]={0},token[512]={0},url[320]={0},reply[8192]={0};int code=0;
@@ -252,9 +266,10 @@ static void draw_music32(int t){
  txt("Open the NOVA backend /player page.",530,414,2,MUTED);
  txt("Search, queue, playlists and saved tracks",530,454,2,MUTED);
  txt("are managed by the phone companion.",530,490,2,MUTED);
- txt("NATIVE PS4 AUDIO ROUTING IS NOT AVAILABLE.",530,548,1,PINK);
+ txt("PHONE PLAYER IS SEPARATE FROM CONSOLE AUDIO.",530,548,1,MUTED);
  panel(530,610,590,82,PANEL2,CYAN);txt("R1  REFRESH NEXUS LINK",560,638,2,WHITE);
- panel(100,730,1020,100,PANEL2,LINE);txt("SYNC STATUS",140,754,1,CYAN);txt(nexus_status,140,788,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
+ panel(530,710,590,82,PANEL2,PINK);txt("R2  OPEN YOUTUBE ON PS4",560,738,2,WHITE);
+ panel(100,820,1020,100,PANEL2,LINE);txt("LINK STATUS",140,844,1,CYAN);txt(nexus_status,140,878,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MUSIC COLLECTION",1320,190,2,WHITE);
  char tracks[64],mixes[64];snprintf(tracks,sizeof(tracks),"%d SAVED TRACKS",nexus_tracks);snprintf(mixes,sizeof(mixes),"%d PLAYLISTS",nexus_playlists);
  panel(1310,270,490,140,PANEL2,CYAN);txt("LIBRARY",1340,294,1,CYAN);txt(tracks,1340,338,3,WHITE);
@@ -325,6 +340,7 @@ int main(){
    if(page!=1&&page!=4){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
    if(page==2){
     if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
+    if(pressed&ORBIS_PAD_BUTTON_R2)open_youtube_on_ps4();
    }else if(page==1){
     if(pressed&ORBIS_PAD_BUTTON_LEFT)native_key=(native_key+native_key_count-1)%native_key_count;
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)native_key=(native_key+1)%native_key_count;
