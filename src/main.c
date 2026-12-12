@@ -137,6 +137,47 @@ static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
 static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
+static char native_prompt[256]="";
+static size_t native_prompt_len=0;
+static int native_key=0;
+static char native_conversation_id[80]="";
+static const char native_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,?!";
+static const int native_key_count=(int)(sizeof(native_keys)-1);
+static void json_unescape_field(const char *reply,const char *field,char *out,size_t cap){
+ char key[64];snprintf(key,sizeof(key),"\\"%s\\":\\"",field);
+ const char *p=strstr(reply,key);if(!p){if(cap)out[0]=0;return;}p+=strlen(key);
+ size_t n=0;while(*p&&*p!='"'&&n+1<cap){
+  if(*p=='\\\\'&&p[1]){p++;char ch=*p++;if(ch=='n')out[n++]=' ';else if(ch=='r'){}else if(ch=='t')out[n++]=' ';else if(ch=='u'&&p[0]&&p[1]&&p[2]&&p[3]){p+=4;out[n++]='?';}else out[n++]=ch;}
+  else out[n++]=*p++;
+ }out[n]=0;
+}
+static void send_native_prompt(void){
+ if(!native_prompt_len){strncpy(network_status,"TYPE A MESSAGE FIRST",sizeof(network_status)-1);return;}
+ char base[256]={0},token[512]={0},url[320]={0},body[1024]={0},reply[8192]={0};int code=0;
+ FILE *fp=fopen("/data/nova/backend.url","r");
+ if(!fp){strncpy(network_status,"BACKEND URL FILE MISSING",sizeof(network_status)-1);return;}
+ if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}fclose(fp);
+ base[strcspn(base,"\\r\\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
+ fp=fopen("/data/nova/backend.token","r");
+ if(!fp){strncpy(network_status,"DEVICE TOKEN MISSING",sizeof(network_status)-1);return;}
+ if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
+ token[strcspn(token,"\\r\\n")]=0;
+ char escaped[768];size_t j=0;
+ for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\\\')escaped[j++]='\\\\';if(ch>=32)escaped[j++]=(char)ch;}
+ escaped[j]=0;
+ if(native_conversation_id[0])snprintf(body,sizeof(body),"{\\"conversationId\\":\\"%s\\",\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",native_conversation_id,escaped);
+ else snprintf(body,sizeof(body),"{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",escaped);
+ snprintf(url,sizeof(url),"%s%sapi/chat",base,(base[strlen(base)-1]=='/')?"":"/");
+ strncpy(network_status,"SENDING TO NOVA AI...",sizeof(network_status)-1);
+ int r=nova_net_post_json(url,token,body,reply,sizeof(reply),&code);
+ if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"AI REQUEST FAILED HTTP %d",code);return;}
+ json_unescape_field(reply,"id",native_conversation_id,sizeof(native_conversation_id));
+ json_unescape_field(reply,"answer",latest_answer,sizeof(latest_answer));
+ strncpy(latest_title,"NOVA / NATIVE CHAT",sizeof(latest_title)-1);
+ native_prompt[0]=0;native_prompt_len=0;
+ strncpy(network_status,"AI RESPONSE RECEIVED",sizeof(network_status)-1);
+}
+
 static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c){
  const char *p=s;
  for(int line=0;line<max_lines&&*p;line++){
@@ -187,7 +228,7 @@ static void draw_ai32(int t){
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
  panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS X TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
- panel(530,792,1320,200,PANEL,LINE);txt("LATEST FROM YOUR PHONE",580,830,2,CYAN);txt(latest_title,580,872,1,PURPLE);txt_wrap(latest_answer,580,900,180,3,WHITE);txt("CONFIG: /DATA/NOVA/BACKEND.URL + BACKEND.TOKEN",580,972,1,MUTED);
+ panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);\n panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);\n panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);\n for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};txt(ch,x,y,1,WHITE);}
 }
 static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
@@ -238,7 +279,17 @@ int main(){
     if(pressed&ORBIS_PAD_BUTTON_LEFT)track_index=(track_index+5)%6;
     if(pressed&ORBIS_PAD_BUTTON_RIGHT)track_index=(track_index+1)%6;
     if(pressed&ORBIS_PAD_BUTTON_CROSS)music_playing=!music_playing;
-   }else if(page==1 && (pressed&ORBIS_PAD_BUTTON_CROSS) && selected_row==0){sync_latest();}
+   }else if(page==1){
+    if(pressed&ORBIS_PAD_BUTTON_LEFT)native_key=(native_key+native_key_count-1)%native_key_count;
+    if(pressed&ORBIS_PAD_BUTTON_RIGHT)native_key=(native_key+1)%native_key_count;
+    if(pressed&ORBIS_PAD_BUTTON_UP)native_key=(native_key-18+native_key_count)%native_key_count;
+    if(pressed&ORBIS_PAD_BUTTON_DOWN)native_key=(native_key+18)%native_key_count;
+    if((pressed&ORBIS_PAD_BUTTON_CROSS)&&native_prompt_len+1<sizeof(native_prompt)){native_prompt[native_prompt_len++]=native_keys[native_key];native_prompt[native_prompt_len]=0;}
+    if((pressed&ORBIS_PAD_BUTTON_SQUARE)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
+    if(pressed&ORBIS_PAD_BUTTON_TRIANGLE)send_native_prompt();
+    if((pressed&ORBIS_PAD_BUTTON_L1)&&native_prompt_len){native_prompt[--native_prompt_len]=0;}
+    if((pressed&ORBIS_PAD_BUTTON_R1))sync_latest();
+   }
    else if(page==4 && (pressed&ORBIS_PAD_BUTTON_CROSS)){
     setting_values[selected_row]=!setting_values[selected_row];
     if(selected_row==3)setting_states[3]=setting_values[3]?"VIOLET NEON":"DIM MODE";
