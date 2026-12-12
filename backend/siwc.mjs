@@ -73,10 +73,30 @@ export async function availableModels(){
  return (d.data||[]).map(x=>({id:x.id,owned_by:x.owned_by}));
 }
 export async function createResponse(input,model){
- const p=await accessProfile();const r=await fetch(resource+"/responses",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+p.access_token},body:JSON.stringify({model,input,store:false,stream:true})});
- if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error?.message||"ChatGPT Responses request failed ("+r.status+").");}
- const raw=await r.text();let answer="";
- for(const line of raw.split(/\r?\n/)){if(!line.startsWith("data:"))continue;const v=line.slice(5).trim();if(!v||v==="[DONE]")continue;try{const e=JSON.parse(v);if(e.type==="response.output_text.delta")answer+=e.delta||"";if(e.type==="response.failed")throw new Error(e.response?.error?.message||"ChatGPT response failed.");}catch(err){if(err instanceof SyntaxError)continue;throw err;}}
- if(!answer)throw new Error("ChatGPT returned no text. Check model access and account usage.");
- return {answer,model};
+ const p=await accessProfile();
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
+ try{
+  const r=await fetch(resource+"/responses",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+p.access_token},body:JSON.stringify({model,input,store:false,stream:true}),signal:controller.signal});
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error?.message||"ChatGPT Responses request failed ("+r.status+").");}
+  if(!r.body)throw new Error("ChatGPT returned no response stream.");
+  const reader=r.body.getReader(),decoder=new TextDecoder();let pending="",answer="",completed=false;
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   pending+=decoder.decode(value,{stream:true});
+   let cut;
+   while((cut=pending.indexOf("\n"))>=0){
+    const line=pending.slice(0,cut).replace(/\r$/,"");pending=pending.slice(cut+1);
+    if(!line.startsWith("data:"))continue;
+    const data=line.slice(5).trim();if(!data||data==="[DONE]")continue;
+    let event;try{event=JSON.parse(data);}catch{continue;}
+    if(event.type==="response.output_text.delta"){answer+=event.delta||"";if(answer.length>32000)throw new Error("NOVA response exceeded the 32 KB safety limit.");}
+    if(event.type==="response.completed")completed=true;
+    if(event.type==="response.failed")throw new Error(event.response?.error?.message||"ChatGPT response failed.");
+   }
+   if(completed)break;
+  }
+  if(!answer.trim())throw new Error("ChatGPT returned no text. Check model access and account usage.");
+  return {answer,model};
+ }catch(error){if(error.name==="AbortError")throw new Error("ChatGPT response timed out after 90 seconds.");throw error;}
+ finally{clearTimeout(timeout);}
 }
