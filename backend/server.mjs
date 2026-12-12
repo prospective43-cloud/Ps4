@@ -1,5 +1,5 @@
 import http from "node:http";
-import { readFile, writeFile, mkdir, rename, copyFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename, copyFile, unlink } from "node:fs/promises";
 import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
@@ -92,7 +92,7 @@ async function saveStore(store) {
   const temp=STORE+".tmp";
   await writeFile(temp,JSON.stringify(store,null,2),{mode:0o600});
   try { await copyFile(STORE,STORE+".bak"); }
-  catch(error) { if(error.code!=="ENOENT") { try{await import("node:fs/promises").then(fs=>fs.unlink(temp));}catch{} throw error; } }
+  catch(error) { if(error.code!=="ENOENT") { await unlink(temp).catch(()=>{}); throw error; } }
   await rename(temp,STORE);
 }
 async function updateStore(mutator) {
