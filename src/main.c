@@ -94,7 +94,7 @@ static void draw_home(int tick,int page){
  panel(892,616,448,270,PANEL,PURPLE);rect(892,616,448,5,PURPLE);txt("02 / SOUND",928,654,2,PURPLE);txt("WAVE MUSIC",928,710,3,WHITE);txt("Discover streams and keep",928,762,2,MUTED);txt("your playlists in one place.",928,794,2,MUTED);
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
  panel(1364,900,494,58,PANEL2,LINE);txt(nexus_status,1390,910,1,strstr(nexus_status,"ONLINE")?GREEN:PINK);char stats[96];snprintf(stats,sizeof(stats),"AI %d  MEM %d  WAVE %d  MIX %d",nexus_chats,nexus_memories,nexus_tracks,nexus_playlists);txt(stats,1390,934,1,WHITE);
- txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA NEXUS 6.2",1530,980,1,MUTED);
+ txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA LINK 6.3",1530,980,1,MUTED);
 }
 
 static int selected_row=0;
@@ -147,9 +147,26 @@ static void send_native_prompt(void){
  if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}fclose(fp);
  base[strcspn(base,"\r\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
  fp=fopen("/data/nova/backend.token","r");
- if(!fp){strncpy(network_status,"DEVICE TOKEN MISSING",sizeof(network_status)-1);return;}
+ if(!fp){
+  if(native_prompt_len!=6){strncpy(network_status,"ENTER 6 DIGIT PAIR CODE",sizeof(network_status)-1);return;}
+  for(size_t i=0;i<native_prompt_len;i++)if(native_prompt[i]<'0'||native_prompt[i]>'9'){strncpy(network_status,"PAIR CODE MUST BE SIX DIGITS",sizeof(network_status)-1);return;}
+  char pair_url[320],pair_body[160],pair_reply[2048]={0};
+  snprintf(pair_url,sizeof(pair_url),"%s%sapi/pair/claim",base,(base[strlen(base)-1]=='/')?"":"/");
+  snprintf(pair_body,sizeof(pair_body),"{\\"code\\":\\"%s\\",\\"label\\":\\"NOVA PS4\\"}",native_prompt);
+  strncpy(network_status,"PAIRING WITH PHONE...",sizeof(network_status)-1);
+  int pair_result=nova_net_post_json(pair_url,NULL,pair_body,pair_reply,sizeof(pair_reply),&code);
+  if(pair_result!=0||code!=200){snprintf(network_status,sizeof(network_status),"PAIR FAILED HTTP %d",code);return;}
+  json_unescape_field(pair_reply,"deviceToken",token,sizeof(token));
+  if(strlen(token)<32){strncpy(network_status,"PAIR RESPONSE INVALID",sizeof(network_status)-1);return;}
+  fp=fopen("/data/nova/backend.token","w");
+  if(!fp){strncpy(network_status,"CANNOT SAVE DEVICE TOKEN",sizeof(network_status)-1);return;}
+  fputs(token,fp);fclose(fp);
+  native_prompt[0]=0;native_prompt_len=0;
+  strncpy(network_status,"PHONE LINKED / TOKEN SAVED",sizeof(network_status)-1);
+  return;
+ }
  if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- token[strcspn(token,"\r\n")]=0;
+ token[strcspn(token,"\\r\\n")]=0;
  char escaped[768];size_t j=0;
  for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\')escaped[j++]='\\';if(ch>=32)escaped[j++]=(char)ch;}
  escaped[j]=0;
@@ -206,7 +223,7 @@ static void sync_latest(void){
 static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.2"};
 static int screen_rows(int page){return page==4?6:5;}
 static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
-static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.2 / PERSONAL CONSOLE",1450,56,1,MUTED);}
+static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.3 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
  panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
@@ -216,8 +233,8 @@ static void draw_ai32(int t){
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, export or erase stored memories.",610,452,2,WHITE);
  panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS R1 TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
- panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);
- panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);
+ panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("UNLINKED: ENTER PHONE PAIR CODE / TRIANGLE. LINKED: SEND PROMPT.",580,972,1,MUTED);
+ panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT / PAIR CODE:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);
  panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);
  for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};if(native_shift&&ch[0]>='A'&&ch[0]<='Z')ch[0]=(char)(ch[0]+32);txt(ch,x,y,1,WHITE);} txt("L2 SHIFT / L3 NEW CHAT / R3 CLEAR",1300,606,1,MUTED);
 }
@@ -249,7 +266,7 @@ static void draw_library32(int t){
  for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
 }
 static void draw_settings32(int t){
- setting_states[0]=nexus_status;setting_states[2]="PHONE COMPANION";setting_states[5]="NOVA NEXUS 6.2";
+ setting_states[0]=nexus_status;setting_states[2]="PHONE COMPANION";setting_states[5]="NOVA LINK 6.3";
  nova_header("SETTINGS / CONTROL CENTER",t);
  const char *n[]={"NOVA ACCOUNT / NETWORK","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 6.2"};
  for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(setting_states[i],1320,y+40,1,(i==selected_row)?CYAN:MUTED);}
