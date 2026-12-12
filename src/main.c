@@ -87,6 +87,46 @@ static void draw_home(int tick,int page){
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
  txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA PREVIEW BUILD  0.1.0",1530,956,1,MUTED);
 }
+
+static const char *TRACKS[][2]={
+ {"LOSE YOURSELF","EMINEM"},
+ {"WITHOUT ME","EMINEM"},
+ {"MOCKINGBIRD","EMINEM"},
+ {"DIAMONDS","RIHANNA"},
+ {"UMBRELLA","RIHANNA"},
+ {"ONLY GIRL","RIHANNA"}
+};
+static int track_index=0, music_playing=0, music_volume=72;
+static void draw_music(int tick){
+ background(tick);
+ txt("NOVA / WAVE MUSIC",72,58,2,CYAN);
+ txt("THE SOUND OF YOUR WORLD",72,112,4,WHITE);
+ txt("MUSIC PLAYER EXPERIENCE",76,166,1,MUTED);
+ panel(72,220,1120,650,PANEL,PURPLE);
+ /* Album-art inspired visual, generated from shapes rather than copyrighted artwork. */
+ rect(112,270,430,430,(RGB){25,13,48});
+ for(int i=0;i<9;i++){int inset=i*22;rect(132+inset,290+inset,390-inset*2,390-inset*2,(i%2)?PURPLE:PINK);}
+ rect(305,440,34,150,CYAN);rect(339,440,34,34,CYAN);rect(339,505,34,34,PURPLE);rect(339,556,34,34,PINK);rect(373,474,34,116,CYAN);
+ txt("NOW SELECTED",600,292,1,CYAN);
+ txt(TRACKS[track_index][0],600,350,4,WHITE);
+ txt(TRACKS[track_index][1],604,420,3,PURPLE);
+ txt("WAVE QUEUE / DEMO CATALOG",604,476,1,MUTED);
+ rect(604,535,520,5,LINE);rect(604,535,(tick%520),5,CYAN);
+ txt("00:00",604,560,1,MUTED);txt("SOURCE NOT CONNECTED",856,560,1,PINK);
+ panel(600,620,140,72,PANEL2,CYAN);txt("L1 PREV",620,646,1,WHITE);
+ panel(758,620,170,72,PANEL2,PURPLE);txt(music_playing?"PAUSE":"PLAY",790,646,2,WHITE);
+ panel(946,620,140,72,PANEL2,CYAN);txt("R1 NEXT",966,646,1,WHITE);
+ txt("VOLUME",604,744,1,MUTED);rect(700,746,360,8,LINE);rect(700,746,music_volume*3,8,PURPLE);
+ txt("L2 / R2 ADJUST",604,780,1,MUTED);
+ panel(1230,220,620,650,PANEL,LINE);
+ txt("UP NEXT",1270,270,2,CYAN);
+ for(int i=0;i<5;i++){int k=(track_index+i+1)%6;int yy=340+i*94;rect(1270,yy-18,520,1,LINE);txt(TRACKS[k][0],1290,yy,2,WHITE);txt(TRACKS[k][1],1292,yy+34,1,MUTED);}
+ txt("CONTROLS",1270,790,1,PURPLE);
+ txt("LEFT / RIGHT  TRACK",1270,824,1,MUTED);
+ txt("CROSS  PLAY / PAUSE",1270,850,1,MUTED);
+ txt("NOTE: ONLINE MUSIC PROVIDER IS NOT YET CONNECTED.",72,930,1,PINK);
+ txt("NOVA  /  WAVE MUSIC",1510,990,1,MUTED);
+}
 int main(){
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
@@ -100,7 +140,7 @@ int main(){
   if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
   if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
   if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
-  if(pressed&ORBIS_PAD_BUTTON_CROSS)opened=1;
+  if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;if(page==2)music_playing=0;}
   if(pressed&ORBIS_PAD_BUTTON_CIRCLE){if(opened)opened=0;else page=0;}
   draw_home((int)frame,page);
   if(opened){
