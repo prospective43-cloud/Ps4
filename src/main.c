@@ -203,10 +203,10 @@ static void sync_latest(void){
  }
  latest_answer[n]=0;strncpy(network_status,"LATEST RESPONSE SYNCED",sizeof(network_status)-1);
 }
-static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.1"};
+static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.2"};
 static int screen_rows(int page){return page==4?6:5;}
 static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
-static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.1 / PERSONAL CONSOLE",1450,56,1,MUTED);}
+static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.2 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
  panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
@@ -251,7 +251,7 @@ static void draw_library32(int t){
 static void draw_settings32(int t){
  setting_states[0]=nexus_status;setting_states[2]="PHONE COMPANION";setting_states[5]="NOVA NEXUS 6.2";
  nova_header("SETTINGS / CONTROL CENTER",t);
- const char *n[]={"NOVA ACCOUNT / NETWORK","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 6.1"};
+ const char *n[]={"NOVA ACCOUNT / NETWORK","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 6.2"};
  for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(setting_states[i],1320,y+40,1,(i==selected_row)?CYAN:MUTED);}
  txt("SYSTEM STATUS / R1 ON HOME OR WAVE TO SYNC",100,1000,1,CYAN);
 }
