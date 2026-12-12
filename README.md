@@ -28,7 +28,7 @@ The Wave companion uses YouTube's official embedded player. It does not extract 
 1. Deploy the `backend/` folder to a Node.js 20+ host.
 2. Set environment variables from `backend/.env.example` in the host's secret manager.
 3. Set `NODE_ENV=production`, a long private `NOVA_TOKEN`, and your AI provider's `AI_API_KEY`.
-4. Set `AI_MODEL` to a model available to your provider. The default is `gpt-4o-mini`.
+4. Set `AI_MODEL` to a model available to your provider. The default is `gpt-4.1`.
 5. Set `YOUTUBE_DATA_API_KEY` to enable YouTube search. This is optional for AI chat.
 6. Mount a persistent volume at `NOVA_DATA_DIR` so saved memories and conversations survive restarts.
 7. Run `npm start` from `backend/`.
