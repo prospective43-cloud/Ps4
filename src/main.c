@@ -367,6 +367,9 @@ static void draw_settings32(int t){
 
 int main(){
  mkdir("/data/nova",0777);
+ /* Tighten permissions on credentials created by earlier NOVA versions. */
+ (void)chmod("/data/nova/backend.token",0600);
+ (void)chmod("/data/nova/conversation.id",0600);
  FILE *boot=fopen("/data/nova/boot.log","w");if(boot){fputs("NOVA BOOT START\n",boot);fclose(boot);}
  boot_mark("main entered");
  FILE *state=fopen("/data/nova/conversation.id","r");if(state){if(fgets(native_conversation_id,sizeof(native_conversation_id),state))native_conversation_id[strcspn(native_conversation_id,"\r\n")]=0;fclose(state);}
