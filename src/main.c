@@ -91,7 +91,7 @@ int main(){
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
- int rc=init_video();if(rc){sceKernelDebugOutText(0,"NOVA: Video init failed %d\n",rc);close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
+ int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
  int page=0,opened=0;uint32_t previous=0;int64_t frame=1;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
