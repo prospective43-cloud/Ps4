@@ -42,6 +42,8 @@ jobs:
         run: |
           if [ -f build/app.elf ]; then
             readelf -h -S -l build/app.elf || true
+            readelf -x .data.sce_process_param build/app.elf || true
+            readelf -d build/app.elf || true
             ls -lh build/app.elf
           else
             echo "build/app.elf was not produced"
