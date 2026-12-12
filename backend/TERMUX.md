@@ -38,7 +38,7 @@ On the same phone, open Chrome and visit:
 
 `http://127.0.0.1:8787/ai`
 
-Paste the printed **NOVA phone admin token** into the field named `NOVA DEVICE ACCESS TOKEN` (this authorizes the phone dashboard; it is not an OpenAI API key). Keep the backend URL as `http://127.0.0.1:8787`. Press **Continue with ChatGPT**, sign in, and approve ChatGPT plan usage if your account is eligible. Return to NOVA and press **Check account**.
+Paste the printed **NOVA phone admin token** into the field named `NOVA PHONE ADMIN TOKEN` (this authorizes the phone dashboard; it is not an OpenAI API key). Keep the backend URL as `http://127.0.0.1:8787`. Press **Continue with ChatGPT**, sign in, and approve ChatGPT plan usage if your account is eligible. Return to NOVA and press **Check account**.
 
 The OAuth callback is a loopback URL on the same phone. The app generates and saves its host ID, uses PKCE and state/nonce checks, verifies the ID token against OpenAI's JWKS, and stores credentials in the Termux app's private data directory with owner-only file permissions.
 
