@@ -17,7 +17,7 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - CI builds and validates the PS4 PKG and checks the generated SELF and GP4 manifest.
 
 ### External browser and audio
-- [OrbisWeb official releases](https://github.com/iHaiDeeZ/OrbisWeb/releases/latest). Install separately, then Wave → R2 launches Title ID `WISP00001`. Use OrbisWeb for web pages and its native audio output. NOVA does not claim this is an embedded WebView or that OrbisWeb is tested on firmware 11.50.
+- [OrbisWeb official releases](https://github.com/iHaiDeeZ/OrbisWeb/releases/latest). Install separately, then Wave → R2 launches Title ID `WISP00001`; if it is absent, NOVA falls back to the PS4 system browser. Use OrbisWeb for web pages and its native audio output. NOVA does not claim this is an embedded WebView or that OrbisWeb is tested on firmware 11.50.
 
 ### Web companions
 - `web/ai.html`: AI Studio with relevance-ranked memory context, searchable/exportable memories, model selection, conversation search/delete/export, copy-answer, cancellable requests and a live ecosystem overview.
