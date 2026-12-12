@@ -21,9 +21,9 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 
 ## Important architecture boundary
 
-The PS4 PKG is a native C framebuffer application. It now has a native HTTPS transport layer, but does not contain an embedded browser/WebView. The web companions are separate pages and are not yet embedded inside the PS4 package. Open them from a compatible browser, or use them on a phone while NOVA runs on the console. Do not assume playback from the companion is routed to the PS4.
+The PS4 PKG is a native C framebuffer application. It has native HTTPS transport and a controller shortcut (Wave → R2) that asks the PS4 system browser to open YouTube, so browser playback uses the console's own audio output. This is a browser hand-off, not an embedded WebView: the browser is a separate system app and the native NOVA shell does not keep rendering over it. The default URL is YouTube; an optional `/data/nova/youtube.url` file can override it with a custom page URL. The web companions remain separate pages.
 
-The Wave companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or promise background playback. Queue state is stored in the browser; saved tracks can be synced to the authenticated NOVA backend. YouTube availability and restrictions remain controlled by YouTube.
+The Wave phone companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or promise background playback. Queue state is stored in the browser; saved tracks can be synced to the authenticated NOVA backend. The PS4 R2 shortcut opens the YouTube site in the system browser for console audio output; it does not mirror the phone's queue. YouTube availability and restrictions remain controlled by YouTube.
 
 ## Deploy the backend
 
