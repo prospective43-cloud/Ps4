@@ -35,7 +35,7 @@ const safeEqual = (a,b) => {
   return x.length===y.length && timingSafeEqual(x,y);
 };
 function authorized(req) {
-  if (!TOKEN) return process.env.NODE_ENV !== "production";
+  if (!TOKEN) { const ip=req.socket.remoteAddress||""; return ip==="127.0.0.1"||ip==="::1"||ip==="::ffff:127.0.0.1"; }
   return safeEqual((req.headers.authorization||"").replace(/^Bearer\s+/i,""),TOKEN);
 }
 async function body(req) {
@@ -64,6 +64,14 @@ const server=http.createServer(async(req,res)=>{
     if((url.pathname==="/auth/start"||url.pathname==="/auth/callback")&&!loopback)return json(res,403,{error:"Sign-in must be completed on the local NOVA host."});
     if(url.pathname==="/auth/start"&&req.method==="GET")return json(res,200,await startSignIn());
     if(url.pathname==="/auth/callback"&&req.method==="GET")return json(res,200,await finishSignIn(Object.fromEntries(url.searchParams)));
+    if((url.pathname==="/"||url.pathname==="/ai")&&req.method==="GET"){
+      const page=await readFile(path.resolve(process.cwd(),"../web/ai.html"));
+      res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
+    }
+    if(url.pathname==="/player"&&req.method==="GET"){
+      const page=await readFile(path.resolve(process.cwd(),"../web/player.html"));
+      res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
+    }
     if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.1.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
     if(url.pathname==="/api/account"&&req.method==="GET")return json(res,200,await accountStatus());
