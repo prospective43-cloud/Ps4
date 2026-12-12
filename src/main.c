@@ -228,7 +228,10 @@ static void draw_ai32(int t){
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
  panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS X TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
- panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);\n panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);\n panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);\n for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};txt(ch,x,y,1,WHITE);}
+ panel(530,792,1320,200,PANEL,LINE);txt("LATEST AI RESPONSE",580,820,1,CYAN);txt(latest_title,580,846,1,PURPLE);txt_wrap(latest_answer,580,872,180,3,WHITE);txt("PROMPT INPUT IS BELOW / TRIANGLE SENDS",580,972,1,MUTED);
+ panel(530,710,1320,64,PANEL2,CYAN);txt("PROMPT:",560,732,1,CYAN);txt(native_prompt,650,732,1,WHITE);
+ panel(530,590,1320,100,PANEL,LINE);txt("DUALSHOCK KEYBOARD",560,606,1,PURPLE);
+ for(int i=0;i<native_key_count;i++){int x=560+(i%18)*70,y=638+(i/18)*22; if(i==native_key)rect(x-3,y-3,54,20,PURPLE);char ch[2]={native_keys[i],0};txt(ch,x,y,1,WHITE);}
 }
 static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
