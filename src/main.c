@@ -36,6 +36,15 @@ static char *fb[BUFFERS]={0,0};
 static OrbisKernelEqueue queue=0;
 extern int32_t sceSysmoduleLoadModuleInternal(uint32_t moduleId);
 static int nova_active_user_id=-1;
+/* ABI layout from OpenOrbis _types/sys_service.h, declared locally for C compatibility. */
+typedef struct {
+ uint32_t size;
+ uint32_t user_id;
+ uint32_t app_opt;
+ uint64_t crash_report;
+ int32_t launch_check_flag;
+} NovaLncAppParam;
+extern int32_t sceLncUtilLaunchApp(const char *title_id,const char *argv[],NovaLncAppParam *param);
 
 /* A tiny persistent boot trace makes launch failures diagnosable over FTP. */
 static void boot_mark(const char *stage){
@@ -219,11 +228,11 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
 static void open_orbisweb_on_ps4(void){
  int mod=sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
  if(mod<0){snprintf(network_status,sizeof(network_status),"SYSTEM SERVICE ERROR %d",mod);return;}
- LncAppParam param={0};
+ NovaLncAppParam param={0};
  param.size=sizeof(param);
  param.user_id=(uint32_t)(nova_active_user_id>=0?nova_active_user_id:0);
  param.app_opt=0;
- param.LaunchAppCheck_flag=LaunchApp_None;
+ param.launch_check_flag=0;
  const char *args[]={NULL};
  boot_mark("requesting OrbisWeb external WebKit app");
  int rc=sceLncUtilLaunchApp("WISP00001",args,&param);
