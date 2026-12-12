@@ -1,0 +1,8 @@
+build/
+*.elf
+*.oelf
+*.pkg
+*.gp4
+eboot.bin
+sce_sys/param.sfo
+sce_sys/icon0.png
