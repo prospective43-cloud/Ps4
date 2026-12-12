@@ -14,6 +14,15 @@ const AI_MODEL = process.env.AI_MODEL || "gpt-4o-mini";
 const YT_KEY = process.env.YOUTUBE_DATA_API_KEY || "";
 const MAX_BODY = 128 * 1024;
 const MAX_MESSAGES = 40;
+const rate = new Map();
+function rateLimited(req) {
+  const key=req.socket.remoteAddress||"unknown"; const now=Date.now();
+  const slot=rate.get(key)||{start:now,count:0};
+  if(now-slot.start>60000){slot.start=now;slot.count=0;}
+  slot.count++; rate.set(key,slot);
+  if(rate.size>2000) for(const [k,v] of rate) if(now-v.start>120000) rate.delete(k);
+  return slot.count>90;
+}
 
 const json = (res, status, data) => {
   const body = JSON.stringify(data);
@@ -51,6 +60,7 @@ const server=http.createServer(async(req,res)=>{
   try {
     if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.0.0",aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(rateLimited(req)) return json(res,429,{error:"Rate limit reached. Wait a minute and retry."});
     if(url.pathname==="/api/memory" && req.method==="GET"){
       const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
     }
