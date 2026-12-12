@@ -13,6 +13,10 @@ const AI_URL = process.env.AI_BASE_URL || "https://api.openai.com/v1";
 const AI_KEY = process.env.AI_API_KEY || "";
 const AI_MODEL = process.env.AI_MODEL || "gpt-4.1";
 const YT_KEY = process.env.YOUTUBE_DATA_API_KEY || "";
+const CORS_ORIGINS = (process.env.NOVA_CORS_ORIGINS || "*").split(",").map(x=>x.trim()).filter(Boolean);
+const YT_CACHE_MS = 5 * 60 * 1000;
+const youtubeCache = new Map();
+let storeWrite = Promise.resolve();
 const MAX_BODY = 128 * 1024;
 const MAX_MESSAGES = 24;
 const rate = new Map();
@@ -25,6 +29,16 @@ function rateLimited(req) {
   return slot.count>90;
 }
 
+function cors(req,res) {
+  const origin=req.headers.origin||"";
+  if(origin&&(CORS_ORIGINS.includes("*")||CORS_ORIGINS.includes(origin))){
+    res.setHeader("Access-Control-Allow-Origin",CORS_ORIGINS.includes("*")?"*":origin);
+    res.setHeader("Vary","Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods","GET,POST,PUT,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers","Authorization,Content-Type");
+  res.setHeader("Access-Control-Max-Age","600");
+}
 const json = (res, status, data) => {
   const body = JSON.stringify(data);
   res.writeHead(status, {"content-type":"application/json; charset=utf-8","content-length":Buffer.byteLength(body),"cache-control":"no-store"});
@@ -45,8 +59,10 @@ async function body(req) {
 }
 async function loadStore() {
   await mkdir(DATA_DIR,{recursive:true});
-  try { return JSON.parse(await readFile(STORE,"utf8")); }
-  catch { return { memories: [], conversations: [], wave: [] }; }
+  try {
+    const value=JSON.parse(await readFile(STORE,"utf8"));
+    return {memories:Array.isArray(value.memories)?value.memories:[],conversations:Array.isArray(value.conversations)?value.conversations:[],wave:Array.isArray(value.wave)?value.wave:[],playlists:Array.isArray(value.playlists)?value.playlists:[]};
+  } catch { return { memories: [], conversations: [], wave: [], playlists: [] }; }
 }
 async function saveStore(store) {
   await mkdir(DATA_DIR,{recursive:true});
@@ -55,8 +71,16 @@ async function saveStore(store) {
   const {rename}=await import("node:fs/promises");
   await rename(temp,STORE);
 }
+async function updateStore(mutator) {
+  let output;
+  const task=storeWrite.then(async()=>{const store=await loadStore();output=await mutator(store);await saveStore(store);});
+  storeWrite=task.catch(()=>{});
+  await task;
+  return output;
+}
 const server=http.createServer(async(req,res)=>{
-  if(req.method==="OPTIONS"){res.writeHead(204,{"allow":"GET,POST,DELETE,OPTIONS"});return res.end();}
+  cors(req,res);
+  if(req.method==="OPTIONS"){res.writeHead(204);return res.end();}
   const url=new URL(req.url,"http://localhost");
   try {
     const remote=req.socket.remoteAddress||"";
@@ -72,10 +96,24 @@ const server=http.createServer(async(req,res)=>{
       const page=await readFile(path.resolve(process.cwd(),"../web/player.html"));
       res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
     }
-    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.1.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
+    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.2.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),features:["conversation-memory","wave-library","wave-playlists","phone-link","overview"]});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
     if(url.pathname==="/api/wave/library"&&req.method==="GET"){ const store=await loadStore(); return json(res,200,{tracks:store.wave||[]}); }
-    if(url.pathname==="/api/wave/library"&&req.method==="PUT"){ const b=await body(req); if(!Array.isArray(b.tracks))return json(res,400,{error:"tracks array required"}); const tracks=b.tracks.slice(0,200).filter(x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(x.id)).map(x=>({id:x.id,title:String(x.title||"Untitled").slice(0,180),channel:String(x.channel||"").slice(0,120),thumbnail:String(x.thumbnail||"").slice(0,600)})); const store=await loadStore();store.wave=tracks;await saveStore(store);return json(res,200,{tracks:store.wave,saved:true}); }
+    if(url.pathname==="/api/wave/library"&&req.method==="PUT"){
+      const b=await body(req);if(!Array.isArray(b.tracks))return json(res,400,{error:"tracks array required"});
+      const tracks=b.tracks.slice(0,200).filter(x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(x.id)).map(x=>({id:x.id,title:String(x.title||"Untitled").slice(0,180),channel:String(x.channel||"").slice(0,120),thumbnail:String(x.thumbnail||"").slice(0,600)}));
+      await updateStore(store=>{store.wave=tracks;});return json(res,200,{tracks,saved:true});
+    }
+    if(url.pathname==="/api/wave/playlists"&&req.method==="GET"){const store=await loadStore();return json(res,200,{playlists:store.playlists||[]});}
+    if(url.pathname==="/api/wave/playlists"&&req.method==="PUT"){
+      const b=await body(req);if(!Array.isArray(b.playlists))return json(res,400,{error:"playlists array required"});
+      const playlists=b.playlists.slice(0,50).filter(p=>p&&typeof p.id==="string"&&p.id.length<=80).map(p=>({id:p.id,title:String(p.title||"Untitled playlist").trim().slice(0,100),updatedAt:new Date().toISOString(),tracks:(Array.isArray(p.tracks)?p.tracks:[]).slice(0,200).filter(t=>t&&typeof t.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(t.id)).map(t=>({id:t.id,title:String(t.title||"Untitled").slice(0,180),channel:String(t.channel||"").slice(0,120),thumbnail:String(t.thumbnail||"").slice(0,600)}))}));
+      await updateStore(store=>{store.playlists=playlists;});return json(res,200,{playlists,saved:true});
+    }
+    if(url.pathname==="/api/overview"&&req.method==="GET"){
+      const store=await loadStore();const recent=store.conversations.slice(0,5).map(c=>({id:c.id,title:c.title||"Conversation",updatedAt:c.updatedAt}));
+      return json(res,200,{service:"NOVA NEXUS",conversations:store.conversations.length,memories:store.memories.length,savedTracks:store.wave.length,playlists:(store.playlists||[]).length,recent});
+    }
     if(url.pathname==="/api/native/latest"&&req.method==="GET"){
       const store=await loadStore();const conversation=store.conversations[0];
       if(!conversation)return json(res,200,{available:false,title:"",answer:"No NOVA conversation yet.",updatedAt:null});
@@ -89,16 +127,21 @@ const server=http.createServer(async(req,res)=>{
       const s=await loadStore(); return json(res,200,{memories:s.memories,conversations:s.conversations.map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt}))});
     }
     if(url.pathname.startsWith("/api/conversations/") && req.method==="GET"){
-      const id=url.pathname.split("/").pop(); const s=await loadStore(); const c=s.conversations.find(x=>x.id===id);
+      const id=decodeURIComponent(url.pathname.slice("/api/conversations/".length));const s=await loadStore();const c=s.conversations.find(x=>x.id===id);
       return c?json(res,200,c):json(res,404,{error:"Conversation not found"});
+    }
+    if(url.pathname.startsWith("/api/conversations/") && req.method==="DELETE"){
+      const id=decodeURIComponent(url.pathname.slice("/api/conversations/".length));let deleted=false;
+      await updateStore(store=>{const n=store.conversations.length;store.conversations=store.conversations.filter(c=>c.id!==id);deleted=n!==store.conversations.length;});
+      return json(res,200,{deleted});
     }
     if(url.pathname==="/api/memory" && req.method==="POST"){
       const b=await body(req); if(typeof b.text!=="string" || !b.text.trim()) return json(res,400,{error:"Memory text is required"});
-      const s=await loadStore(); const item={id:randomUUID(),text:b.text.trim().slice(0,4000),category:String(b.category||"note").slice(0,40),createdAt:new Date().toISOString()};
-      s.memories.unshift(item); s.memories=s.memories.slice(0,500); await saveStore(s); return json(res,201,item);
+      const item={id:randomUUID(),text:b.text.trim().slice(0,4000),category:String(b.category||"note").slice(0,40),createdAt:new Date().toISOString()};
+      await updateStore(store=>{store.memories.unshift(item);store.memories=store.memories.slice(0,500);});return json(res,201,item);
     }
     if(url.pathname.startsWith("/api/memory/") && req.method==="DELETE"){
-      const id=url.pathname.split("/").pop(); const s=await loadStore(); const n=s.memories.length; s.memories=s.memories.filter(x=>x.id!==id); await saveStore(s); return json(res,200,{deleted:n!==s.memories.length});
+      const id=decodeURIComponent(url.pathname.slice("/api/memory/".length));let deleted=false;await updateStore(store=>{const n=store.memories.length;store.memories=store.memories.filter(x=>x.id!==id);deleted=n!==store.memories.length;});return json(res,200,{deleted});
     }
     if(url.pathname==="/api/chat" && req.method==="POST"){
       const hasSiwc=(await accountStatus()).connected;
@@ -116,25 +159,26 @@ const server=http.createServer(async(req,res)=>{
         const result=await createResponse([{role:"system",content:system},...history],b.model||AI_MODEL);
         answer=result.answer;usedModel=result.model;
       }else{
-        const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);let upstream;try{upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7}),signal:controller.signal});}catch(error){if(error.name==="AbortError")throw new Error("AI provider timed out after 90 seconds.");throw error;}finally{clearTimeout(timer)}
         const data=await upstream.json().catch(()=>({}));
         if(!upstream.ok)return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
         answer=data.choices?.[0]?.message?.content;
         if(typeof answer!=="string")return json(res,502,{error:"AI provider returned no message"});
       }
-      const id=b.conversationId||randomUUID();
-      const previous=s.conversations.find(c=>c.id===id);
-      const combined=[...(previous?.messages||[]),...messages,{role:"assistant",content:answer}].slice(-200);
-      const conv={id,title:previous?.title||messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:combined};
-      s.conversations=[conv,...s.conversations.filter(c=>c.id!==conv.id)].slice(0,100); await saveStore(s);
+      const id=b.conversationId||randomUUID();let conv;
+      await updateStore(store=>{const previous=store.conversations.find(c=>c.id===id);const combined=[...(previous?.messages||[]),...messages,{role:"assistant",content:answer}].slice(-200);conv={id,title:previous?.title||messages.find(m=>m.role==="user")?.content.slice(0,80)||"Conversation",updatedAt:new Date().toISOString(),messages:combined};store.conversations=[conv,...store.conversations.filter(c=>c.id!==conv.id)].slice(0,100);});
       return json(res,200,{id:conv.id,answer,model:usedModel});
     }
     if(url.pathname==="/api/youtube/search" && req.method==="GET"){
       if(!YT_KEY) return json(res,503,{error:"Set YOUTUBE_DATA_API_KEY to enable official YouTube search."});
-      const q=url.searchParams.get("q")||""; if(!q.trim()) return json(res,400,{error:"Search query required"});
+      const q=(url.searchParams.get("q")||"").trim().slice(0,160);if(!q)return json(res,400,{error:"Search query required"});
+      const cacheKey=q.toLowerCase();const cached=youtubeCache.get(cacheKey);if(cached&&Date.now()-cached.at<YT_CACHE_MS)return json(res,200,{items:cached.items,cached:true});
       const u=new URL("https://www.googleapis.com/youtube/v3/search"); u.searchParams.set("part","snippet");u.searchParams.set("type","video");u.searchParams.set("videoCategoryId","10");u.searchParams.set("maxResults","15");u.searchParams.set("q",q);u.searchParams.set("key",YT_KEY);
-      const r=await fetch(u);const d=await r.json();if(!r.ok)return json(res,502,{error:d.error?.message||"YouTube search failed"});
-      return json(res,200,{items:(d.items||[]).map(x=>({id:x.id?.videoId,title:x.snippet?.title,channel:x.snippet?.channelTitle,thumbnail:x.snippet?.thumbnails?.medium?.url}))});
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);let r,d;try{r=await fetch(u,{signal:controller.signal});d=await r.json();}catch(error){if(error.name==="AbortError")return json(res,504,{error:"YouTube search timed out. Try again."});throw error;}finally{clearTimeout(timer)}
+      if(!r.ok)return json(res,502,{error:d.error?.message||"YouTube search failed"});
+      const items=(d.items||[]).map(x=>({id:x.id?.videoId,title:x.snippet?.title,channel:x.snippet?.channelTitle,thumbnail:x.snippet?.thumbnails?.medium?.url})).filter(x=>x.id);
+      youtubeCache.set(cacheKey,{at:Date.now(),items});if(youtubeCache.size>100)youtubeCache.delete(youtubeCache.keys().next().value);
+      return json(res,200,{items,cached:false});
     }
     return json(res,404,{error:"Not found"});
   } catch(e) { return json(res,400,{error:e.message||"Bad request"}); }
