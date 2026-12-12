@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include "network.h"
 typedef unsigned short u_short;
@@ -90,7 +91,7 @@ static void draw_home(int tick,int page){
  panel(420,616,448,270,PANEL,CYAN);rect(420,616,448,5,CYAN);txt("01 / INTELLIGENCE",456,654,2,CYAN);txt("AI STUDIO",456,710,3,WHITE);txt("Cloud chat, model choice",456,762,2,MUTED);txt("and saved conversations.",456,794,2,MUTED);
  panel(892,616,448,270,PANEL,PURPLE);rect(892,616,448,5,PURPLE);txt("02 / SOUND",928,654,2,PURPLE);txt("WAVE MUSIC",928,710,3,WHITE);txt("Discover streams and keep",928,762,2,MUTED);txt("your playlists in one place.",928,794,2,MUTED);
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
- panel(1364,900,494,58,PANEL2,LINE);txt(nexus_status,1390,910,1,nexus_status[0]=='N'?GREEN:PINK);char stats[96];snprintf(stats,sizeof(stats),"AI %d  MEM %d  WAVE %d  MIX %d",nexus_chats,nexus_memories,nexus_tracks,nexus_playlists);txt(stats,1390,934,1,WHITE);
+ panel(1364,900,494,58,PANEL2,LINE);txt(nexus_status,1390,910,1,strstr(nexus_status,"ONLINE")?GREEN:PINK);char stats[96];snprintf(stats,sizeof(stats),"AI %d  MEM %d  WAVE %d  MIX %d",nexus_chats,nexus_memories,nexus_tracks,nexus_playlists);txt(stats,1390,934,1,WHITE);
  txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA NEXUS 6.2",1530,980,1,MUTED);
 }
 
