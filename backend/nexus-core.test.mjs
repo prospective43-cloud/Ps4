@@ -103,3 +103,16 @@ test("LAN discovery responder answers a real UDP broadcast-style probe",async()=
     server.close();
   }
 });
+
+test("memory ranking normalizes Arabic diacritics and definite articles",()=>{
+  const memories=[
+    {id:"music",text:"قائمة الموسيقى التي احبها",category:"ترفيه"},
+    {id:"other",text:"واجهة داكنة والوان هادئة",category:"تصميم"}
+  ];
+  assert.equal(chooseMemories(memories,"أُرِيدُ المُوسِيقَى")[0].id,"music");
+});
+
+test("memory ranking ignores common question words and uses recency fallback",()=>{
+  const memories=[{id:"latest",text:"A recent project note"},{id:"older",text:"An older saved fact"}];
+  assert.deepEqual(chooseMemories(memories,"what can you tell me"),memories);
+});
