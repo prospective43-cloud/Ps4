@@ -74,6 +74,12 @@ const server=http.createServer(async(req,res)=>{
     }
     if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.1.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(url.pathname==="/api/native/latest"&&req.method==="GET"){
+      const store=await loadStore();const conversation=store.conversations[0];
+      if(!conversation)return json(res,200,{available:false,title:"",answer:"No NOVA conversation yet.",updatedAt:null});
+      const last=[...(conversation.messages||[])].reverse().find(m=>m.role==="assistant");
+      return json(res,200,{available:Boolean(last),title:conversation.title||"NOVA conversation",answer:last?.content||"",updatedAt:conversation.updatedAt||null});
+    }
     if(url.pathname==="/api/account"&&req.method==="GET")return json(res,200,await accountStatus());
     if(url.pathname==="/api/models"&&req.method==="GET")return json(res,200,{models:await availableModels()});
     if(rateLimited(req)) return json(res,429,{error:"Rate limit reached. Wait a minute and retry."});
