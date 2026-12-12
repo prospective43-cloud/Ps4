@@ -32,7 +32,7 @@ ip route get 1.1.1.1
 node server.mjs
 ```
 
-Keep Termux running. The service listens on the phone Wi-Fi interface and answers NOVA LAN discovery probes on UDP port 8788. Allow local-network UDP traffic in your phone firewall if you use one. The PS4 can now discover this phone automatically when you press R1 to sync; `/data/nova/backend.url` is only a manual fallback if your router blocks broadcast traffic. The generated device token authorizes the PS4 companion connection. It is not an OpenAI API key and it is reused after Termux restarts.
+Keep Termux running. The service listens on the phone Wi-Fi interface and answers NOVA LAN discovery probes on UDP port 8788. Allow local-network UDP traffic in your phone firewall if you use one. The PS4 can now discover this phone automatically when you press R1 to sync; `/data/nova/backend.url` is only a manual fallback if your router blocks broadcast traffic. The generated device token authorizes the PS4 companion connection. The backend keeps the previous valid `memory.json` as `memory.json.bak` before each atomic store replacement; preserve this backup when moving NOVA data to another phone. It is not an OpenAI API key and it is reused after Termux restarts.
 
 ## Sign in
 On the same phone, open Chrome and visit:
