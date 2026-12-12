@@ -1,0 +1,42 @@
+# Run NOVA locally on Android (Termux)
+
+This runs the NOVA companion service on your phone. It does not require a PC and does not require an OpenAI API key when ChatGPT plan usage is available for your account.
+
+## Install once
+1. Install Termux from F-Droid or the official Termux GitHub releases. Do not use the outdated Play Store build.
+2. Open Termux and run:
+
+```sh
+pkg update -y
+pkg install git nodejs-lts -y
+git clone https://github.com/prospective43-cloud/Ps4.git
+cd Ps4/backend
+npm install
+```
+
+## Start NOVA
+From the `Ps4/backend` folder:
+
+```sh
+export PORT=8787
+export NOVA_DATA_DIR="$HOME/.nova-data"
+unset NOVA_TOKEN
+node server.mjs
+```
+
+Keep Termux running. The service binds to the phone, but when no device token is configured it allows private API operations only from the phone itself (loopback).
+
+## Sign in
+On the same phone, open Chrome and visit:
+
+`http://127.0.0.1:8787/ai`
+
+Enter no API key. Press **Continue with ChatGPT**, sign in, and approve the optional ChatGPT plan usage permission if your account is eligible. Return to NOVA and press **Check account**.
+
+The OAuth callback is a loopback URL on the same phone. The app generates and saves its host ID, uses PKCE and state/nonce checks, verifies the ID token against OpenAI's JWKS, and stores credentials in the Termux app's private data directory with owner-only file permissions.
+
+## Important limits
+- OpenAI currently documents ChatGPT plan usage for eligible Plus and Pro accounts in open-source/local apps. Free-plan sign-in may identify the account but does not guarantee permission to use plan usage. If permission is not granted, NOVA cannot send AI requests using the ChatGPT plan.
+- Sign-in does not grant access to ChatGPT conversations or ChatGPT memory.
+- The native PS4 screen does not yet provide the OAuth browser callback or full chat interface. This milestone adds the account flow to the local companion and reduces native idle rendering. The PS4-to-phone pairing and native chat UI are a separate next step.
+- Do not expose this local server to the public internet. Keep it on your trusted home network.
