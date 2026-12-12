@@ -22,7 +22,7 @@ $(INTDIR)/%.o: src/%.c Makefile | $(INTDIR)
 	clang $(CFLAGS) -o $@ $<
 eboot.bin: $(OBJS)
 	ld.lld $(OBJS) -o $(INTDIR)/app.elf $(LDFLAGS)
-	$(BINDIR)/create-eboot -in=$(INTDIR)/app.elf -out="$@" -paid=0x3800000000000011
+	$(BINDIR)/create-fself -in=$(INTDIR)/app.elf --out=$(INTDIR)/app.oelf --eboot "$@" --paid 0x3800000000000011
 sce_sys/param.sfo: Makefile
 	mkdir -p sce_sys
 	$(BINDIR)/PkgTool.Core sfo_new $@
