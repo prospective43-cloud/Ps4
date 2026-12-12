@@ -15,6 +15,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate NOVA backend JavaScript
+        run: |
+          node --version
+          node --check backend/server.mjs
+          test -s web/ai.html
+          test -s web/player.html
+
       - name: Prepare icon asset
         run: |
           mkdir -p package-assets
