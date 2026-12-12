@@ -37,6 +37,16 @@ jobs:
             -v /tmp/create-gp4:/lib/OpenOrbisSDK/bin/linux/create-gp4:ro \
             openorbisofficial/toolchain:latest make pkg
 
+      - name: Inspect linked ELF on build failure
+        if: failure()
+        run: |
+          if [ -f build/app.elf ]; then
+            readelf -h -S -l build/app.elf || true
+            ls -lh build/app.elf
+          else
+            echo "build/app.elf was not produced"
+          fi
+
       - name: Validate package
         run: |
           docker run --rm --user root -w /workspace \
