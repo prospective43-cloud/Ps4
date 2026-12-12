@@ -21,6 +21,9 @@ From the `Ps4/backend` folder:
 export PORT=8787
 export NOVA_DATA_DIR="$HOME/.nova-data"
 unset NOVA_TOKEN
+echo "NOVA device token: $NOVA_TOKEN"
+echo "Phone Wi-Fi IP:"
+ip route get 1.1.1.1
 node server.mjs
 ```
 
