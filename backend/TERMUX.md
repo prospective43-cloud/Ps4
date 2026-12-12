@@ -20,14 +20,17 @@ From the `Ps4/backend` folder:
 ```sh
 export PORT=8787
 export NOVA_DATA_DIR="$HOME/.nova-data"
-unset NOVA_TOKEN
+mkdir -p "$NOVA_DATA_DIR"
+if [ ! -s "$NOVA_DATA_DIR/device-token.txt" ]; then
+  openssl rand -hex 24 > "$NOVA_DATA_DIR/device-token.txt"
+fi
+export NOVA_TOKEN="$(cat "$NOVA_DATA_DIR/device-token.txt")"
 echo "NOVA device token: $NOVA_TOKEN"
-echo "Phone Wi-Fi IP:"
+echo "Phone Wi-Fi address:"
 ip route get 1.1.1.1
-node server.mjs
-```
+node server.mjs```
 
-Keep Termux running. The service binds to the phone, but when no device token is configured it allows private API operations only from the phone itself (loopback).
+Keep Termux running. The service listens on the phone Wi-Fi interface. The generated device token authorizes the PS4 companion connection. It is not an OpenAI API key and it is reused after Termux restarts.
 
 ## Sign in
 On the same phone, open Chrome and visit:
