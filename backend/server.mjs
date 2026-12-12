@@ -8,6 +8,8 @@ import { createPairingCode, normalizePairingCode, isPairingCode, hashDeviceToken
 import { startDiscoveryResponder } from "./discovery.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
+const DISCOVERY_PORT = Number(process.env.NOVA_DISCOVERY_PORT || 8788);
+const DISCOVERY_ENABLED = process.env.NOVA_DISCOVERY_ENABLED !== "0";
 const HOST = process.env.HOST || "0.0.0.0";
 const DATA_DIR = process.env.NOVA_DATA_DIR || "./data";
 const STORE = path.join(DATA_DIR, "memory.json");
@@ -117,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
       const page=await readFile(path.resolve(process.cwd(),"../web/player.html"));
       res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
     }
-    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.3.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),features:["conversation-memory","wave-library","wave-playlists","phone-link","one-time-device-pairing","device-revocation","overview"]});
+    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.4.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),discoveryEnabled:DISCOVERY_ENABLED,discoveryPort:DISCOVERY_ENABLED?DISCOVERY_PORT:null,features:["conversation-memory","wave-library","wave-playlists","phone-link","one-time-device-pairing","device-revocation","lan-discovery","overview"]});
     if(url.pathname==="/api/pair/claim"&&req.method==="POST"){
       const ip=req.socket.remoteAddress||"unknown",now=Date.now(),slot=pairAttempts.get(ip)||{start:now,count:0};
       if(now-slot.start>60000){slot.start=now;slot.count=0;}slot.count++;pairAttempts.set(ip,slot);
@@ -235,9 +237,8 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(PORT,HOST,()=>{
   console.log("NOVA backend listening on "+HOST+":"+PORT);
-  if(process.env.NOVA_DISCOVERY_ENABLED!=="0"){
-    const discoveryPort=Number(process.env.NOVA_DISCOVERY_PORT||8788);
-    try{startDiscoveryResponder(PORT,{port:discoveryPort});}
+  if(DISCOVERY_ENABLED){
+    try{startDiscoveryResponder(PORT,{port:DISCOVERY_PORT});}
     catch(error){console.error("NOVA LAN discovery could not start:",error.message);}
   }
 });
