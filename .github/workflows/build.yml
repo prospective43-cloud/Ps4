@@ -1,0 +1,42 @@
+name: Build NOVA PS4 PKG
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare icon asset
+        run: |
+          mkdir -p package-assets
+          curl -fsSL https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/hello_world/sce_sys/icon0.png -o package-assets/icon0.png
+          test -s package-assets/icon0.png
+
+      - name: Build PS4 package
+        run: |
+          docker run --rm --user root -w /workspace \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            openorbisofficial/toolchain:latest make pkg
+
+      - name: Validate package
+        run: |
+          docker run --rm --user root -w /workspace \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            openorbisofficial/toolchain:latest \
+            bash -euo pipefail -c 'pkg=IV0000-NOVA00001_00-NOVAPS4APP000000.pkg; test -s "$pkg"; "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_validate --verbose "$pkg"; "$OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core" pkg_listentries "$pkg"'
+
+      - name: Upload PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-PS4-PKG
+          path: IV0000-NOVA00001_00-NOVAPS4APP000000.pkg
+          if-no-files-found: error
