@@ -1,4 +1,6 @@
 import test from "node:test";
+import dgram from "node:dgram";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
 import { createPairingCode, normalizePairingCode, isPairingCode, hashDeviceToken } from "./pairing-core.mjs";
@@ -66,7 +68,7 @@ test("device tokens are stored as one-way SHA-256 digests",()=>{
   assert.equal(hashDeviceToken(token),digest);
 });
 
-import { makeDiscoveryReply, parseDiscoveryReply } from "./discovery.mjs";
+import { makeDiscoveryReply, parseDiscoveryReply, startDiscoveryResponder } from "./discovery.mjs";
 
 test("LAN discovery answers only the NOVA probe with a valid HTTP port",()=>{
   const reply=makeDiscoveryReply("NOVA_DISCOVER_V1",8787);
@@ -82,4 +84,22 @@ test("LAN discovery parser rejects malformed and out-of-range replies",()=>{
   assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|99999"),null);
   assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|8787|extra"),null);
   assert.equal(parseDiscoveryReply("NOPE"),null);
+});
+
+test("LAN discovery responder answers a real UDP broadcast-style probe",async()=>{
+  const server=startDiscoveryResponder(8787,{host:"127.0.0.1",port:0,logger:{log(){},error(){}}});
+  await once(server,"listening");
+  const address=server.address();
+  const client=dgram.createSocket("udp4");
+  try {
+    const reply=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error("discovery response timed out")),1200);
+      client.once("message",message=>{clearTimeout(timer);resolve(message.toString("utf8"));});
+      client.send(Buffer.from("NOVA_DISCOVER_V1"),address.port,"127.0.0.1",error=>{if(error){clearTimeout(timer);reject(error);}});
+    });
+    assert.equal(reply,"NOVA_NEXUS_V1|8787");
+  } finally {
+    client.close();
+    server.close();
+  }
 });
