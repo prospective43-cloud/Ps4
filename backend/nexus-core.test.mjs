@@ -65,3 +65,21 @@ test("device tokens are stored as one-way SHA-256 digests",()=>{
   assert.notEqual(digest,token);
   assert.equal(hashDeviceToken(token),digest);
 });
+
+import { makeDiscoveryReply, parseDiscoveryReply } from "./discovery.mjs";
+
+test("LAN discovery answers only the NOVA probe with a valid HTTP port",()=>{
+  const reply=makeDiscoveryReply("NOVA_DISCOVER_V1",8787);
+  assert.equal(reply.toString(),"NOVA_NEXUS_V1|8787");
+  assert.equal(makeDiscoveryReply("OTHER",8787),null);
+  assert.equal(makeDiscoveryReply("NOVA_DISCOVER_V1",70000),null);
+});
+
+test("LAN discovery parser rejects malformed and out-of-range replies",()=>{
+  assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|8787"),8787);
+  assert.equal(parseDiscoveryReply(Buffer.from("NOVA_NEXUS_V1|443")),443);
+  assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|0"),null);
+  assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|99999"),null);
+  assert.equal(parseDiscoveryReply("NOVA_NEXUS_V1|8787|extra"),null);
+  assert.equal(parseDiscoveryReply("NOPE"),null);
+});
