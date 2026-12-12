@@ -70,6 +70,8 @@ static void background(int tick){
 }
 static void logo(int x,int y){rect(x+18,y,8,46,CYAN);rect(x+26,y,32,8,CYAN);rect(x+26,y+19,24,8,PURPLE);rect(x+26,y+38,32,8,PINK);rect(x+58,y+8,8,30,CYAN);}
 static void nav_item(int y,const char*label,int selected){RGB c=selected?CYAN:MUTED;if(selected){rect(46,y-12,4,42,PURPLE);rect(62,y-10,250,38,PANEL2);}txt(label,82,y,2,c);}
+static int nexus_chats=0,nexus_memories=0,nexus_tracks=0,nexus_playlists=0;
+static char nexus_status[48]="NOT SYNCED";
 static void draw_home(int tick,int page){
  background(tick);
  rect(40,38,330,1004,PANEL);
@@ -139,8 +141,6 @@ static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
 static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
-static int nexus_chats=0,nexus_memories=0,nexus_tracks=0,nexus_playlists=0;
-static char nexus_status[48]="NOT SYNCED";
 static int json_int_field(const char *json,const char *field){
  char key[64];snprintf(key,sizeof(key),"\"%s\":",field);
  const char *p=strstr(json,key);if(!p)return 0;p+=strlen(key);
