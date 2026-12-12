@@ -28,7 +28,8 @@ export NOVA_TOKEN="$(cat "$NOVA_DATA_DIR/device-token.txt")"
 echo "NOVA device token: $NOVA_TOKEN"
 echo "Phone Wi-Fi address:"
 ip route get 1.1.1.1
-node server.mjs```
+node server.mjs
+```
 
 Keep Termux running. The service listens on the phone Wi-Fi interface. The generated device token authorizes the PS4 companion connection. It is not an OpenAI API key and it is reused after Termux restarts.
 
@@ -44,5 +45,5 @@ The OAuth callback is a loopback URL on the same phone. The app generates and sa
 ## Important limits
 - OpenAI currently documents ChatGPT plan usage for eligible Plus and Pro accounts in open-source/local apps. Free-plan sign-in may identify the account but does not guarantee permission to use plan usage. If permission is not granted, NOVA cannot send AI requests using the ChatGPT plan.
 - Sign-in does not grant access to ChatGPT conversations or ChatGPT memory.
-- The native PS4 screen does not yet provide the OAuth browser callback or full chat interface. This milestone adds the account flow to the local companion and reduces native idle rendering. The PS4-to-phone pairing and native chat UI are a separate next step.
+- The PS4 native AI screen retrieves and displays the latest assistant response from the phone service. In PS4 FTP, create `/data/nova/backend.url` containing the phone Wi-Fi address and port (for example `http://192.168.0.100:8787/`) and `/data/nova/backend.token` containing the device token printed by Termux. In NOVA on PS4, open AI Studio and press X on **SYNC LATEST RESPONSE**. The phone companion remains the place to type prompts and manage ChatGPT sign-in; native prompt entry is the next milestone. The token is only local PS4-to-phone authorization, not an OpenAI API key.
 - Do not expose this local server to the public internet. Keep it on your trusted home network.
