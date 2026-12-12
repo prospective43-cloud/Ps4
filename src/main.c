@@ -165,8 +165,8 @@ static void send_native_prompt(void){
  char escaped[768];size_t j=0;
  for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\')escaped[j++]='\\';if(ch>=32)escaped[j++]=(char)ch;}
  escaped[j]=0;
- if(native_conversation_id[0])snprintf(body,sizeof(body),"{\\"conversationId\\":\\"%s\\",\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",native_conversation_id,escaped);
- else snprintf(body,sizeof(body),"{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",escaped);
+ if(native_conversation_id[0])snprintf(body,sizeof(body),"{\"conversationId\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"%s\"}]}",native_conversation_id,escaped);
+ else snprintf(body,sizeof(body),"{\"messages\":[{\"role\":\"user\",\"content\":\"%s\"}]}",escaped);
  snprintf(url,sizeof(url),"%s%sapi/chat",base,(base[strlen(base)-1]=='/')?"":"/");
  strncpy(network_status,"SENDING TO NOVA AI...",sizeof(network_status)-1);
  int r=nova_net_post_json(url,token,body,reply,sizeof(reply),&code);
