@@ -5,6 +5,7 @@ import path from "node:path";
 import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
 import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
 import { createPairingCode, normalizePairingCode, isPairingCode, hashDeviceToken } from "./pairing-core.mjs";
+import { startDiscoveryResponder } from "./discovery.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -232,4 +233,11 @@ const server=http.createServer(async(req,res)=>{
     return json(res,404,{error:"Not found"});
   } catch(e) { return json(res,400,{error:e.message||"Bad request"}); }
 });
-server.listen(PORT,HOST,()=>console.log("NOVA backend listening on "+HOST+":"+PORT));
+server.listen(PORT,HOST,()=>{
+  console.log("NOVA backend listening on "+HOST+":"+PORT);
+  if(process.env.NOVA_DISCOVERY_ENABLED!=="0"){
+    const discoveryPort=Number(process.env.NOVA_DISCOVERY_PORT||8788);
+    try{startDiscoveryResponder(PORT,{port:discoveryPort});}
+    catch(error){console.error("NOVA LAN discovery could not start:",error.message);}
+  }
+});
