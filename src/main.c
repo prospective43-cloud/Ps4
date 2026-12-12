@@ -144,10 +144,10 @@ static char native_conversation_id[80]="";
 static const char native_keys[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,?!";
 static const int native_key_count=(int)(sizeof(native_keys)-1);
 static void json_unescape_field(const char *reply,const char *field,char *out,size_t cap){
- char key[64];snprintf(key,sizeof(key),"\\"%s\\":\\"",field);
+ char key[64];snprintf(key,sizeof(key),"\"%s\":\"",field);
  const char *p=strstr(reply,key);if(!p){if(cap)out[0]=0;return;}p+=strlen(key);
  size_t n=0;while(*p&&*p!='"'&&n+1<cap){
-  if(*p=='\\\\'&&p[1]){p++;char ch=*p++;if(ch=='n')out[n++]=' ';else if(ch=='r'){}else if(ch=='t')out[n++]=' ';else if(ch=='u'&&p[0]&&p[1]&&p[2]&&p[3]){p+=4;out[n++]='?';}else out[n++]=ch;}
+  if(*p=='\\'&&p[1]){p++;char ch=*p++;if(ch=='n')out[n++]=' ';else if(ch=='r'){}else if(ch=='t')out[n++]=' ';else if(ch=='u'&&p[0]&&p[1]&&p[2]&&p[3]){p+=4;out[n++]='?';}else out[n++]=ch;}
   else out[n++]=*p++;
  }out[n]=0;
 }
@@ -157,13 +157,13 @@ static void send_native_prompt(void){
  FILE *fp=fopen("/data/nova/backend.url","r");
  if(!fp){strncpy(network_status,"BACKEND URL FILE MISSING",sizeof(network_status)-1);return;}
  if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- base[strcspn(base,"\\r\\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
+ base[strcspn(base,"\r\n")]=0;if(!base[0]){strncpy(network_status,"BACKEND URL EMPTY",sizeof(network_status)-1);return;}
  fp=fopen("/data/nova/backend.token","r");
  if(!fp){strncpy(network_status,"DEVICE TOKEN MISSING",sizeof(network_status)-1);return;}
  if(!fgets(token,sizeof(token),fp)){fclose(fp);strncpy(network_status,"DEVICE TOKEN EMPTY",sizeof(network_status)-1);return;}fclose(fp);
- token[strcspn(token,"\\r\\n")]=0;
+ token[strcspn(token,"\r\n")]=0;
  char escaped[768];size_t j=0;
- for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\\\')escaped[j++]='\\\\';if(ch>=32)escaped[j++]=(char)ch;}
+ for(size_t i=0;i<native_prompt_len&&j+3<sizeof(escaped);i++){unsigned char ch=(unsigned char)native_prompt[i];if(ch=='"'||ch=='\\')escaped[j++]='\\';if(ch>=32)escaped[j++]=(char)ch;}
  escaped[j]=0;
  if(native_conversation_id[0])snprintf(body,sizeof(body),"{\\"conversationId\\":\\"%s\\",\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",native_conversation_id,escaped);
  else snprintf(body,sizeof(body),"{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"%s\\"}]}",escaped);
