@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
+import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -82,25 +83,6 @@ async function updateStore(mutator) {
   await task;
   return output;
 }
-function chooseMemories(memories,query) {
-  const terms=new Set(String(query||"").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2));
-  const ranked=memories.map((m,index)=>{
-    const words=String(m.text||"").toLowerCase().split(/[^\p{L}\p{N}]+/u);
-    let score=0;for(const word of words)if(terms.has(word))score+=1;
-    return {m,index,score:score+(index<3?0.35:0)};
-  }).sort((a,b)=>b.score-a.score||a.index-b.index);
-  const chosen=[...ranked.filter(x=>x.score>0).slice(0,10),...ranked.filter(x=>x.score===0).slice(0,2)];
-  const seen=new Set();return chosen.filter(x=>!seen.has(x.m.id)&&seen.add(x.m.id)).map(x=>x.m);
-}
-function compactHistory(history,maxChars=30000) {
-  let remaining=maxChars;const out=[];
-  for(let i=history.length-1;i>=0&&remaining>0;i--){
-    const message=history[i],content=String(message.content||"");
-    const clipped=content.length>remaining?content.slice(-remaining):content;
-    out.unshift({role:message.role,content:clipped});remaining-=clipped.length;
-  }
-  return out;
-}
 const server=http.createServer(async(req,res)=>{
   cors(req,res);
   if(req.method==="OPTIONS"){res.writeHead(204);return res.end();}
@@ -124,13 +106,13 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/wave/library"&&req.method==="GET"){ const store=await loadStore(); return json(res,200,{tracks:store.wave||[]}); }
     if(url.pathname==="/api/wave/library"&&req.method==="PUT"){
       const b=await body(req);if(!Array.isArray(b.tracks))return json(res,400,{error:"tracks array required"});
-      const tracks=b.tracks.slice(0,200).filter(x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(x.id)).map(x=>({id:x.id,title:String(x.title||"Untitled").slice(0,180),channel:String(x.channel||"").slice(0,120),thumbnail:String(x.thumbnail||"").slice(0,600)}));
+      const tracks=normalizeTracks(b.tracks);
       await updateStore(store=>{store.wave=tracks;});return json(res,200,{tracks,saved:true});
     }
     if(url.pathname==="/api/wave/playlists"&&req.method==="GET"){const store=await loadStore();return json(res,200,{playlists:store.playlists||[]});}
     if(url.pathname==="/api/wave/playlists"&&req.method==="PUT"){
       const b=await body(req);if(!Array.isArray(b.playlists))return json(res,400,{error:"playlists array required"});
-      const playlists=b.playlists.slice(0,50).filter(p=>p&&typeof p.id==="string"&&p.id.length<=80).map(p=>({id:p.id,title:String(p.title||"Untitled playlist").trim().slice(0,100),updatedAt:new Date().toISOString(),tracks:(Array.isArray(p.tracks)?p.tracks:[]).slice(0,200).filter(t=>t&&typeof t.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(t.id)).map(t=>({id:t.id,title:String(t.title||"Untitled").slice(0,180),channel:String(t.channel||"").slice(0,120),thumbnail:String(t.thumbnail||"").slice(0,600)}))}));
+      const playlists=normalizePlaylists(b.playlists);
       await updateStore(store=>{store.playlists=playlists;});return json(res,200,{playlists,saved:true});
     }
     if(url.pathname==="/api/overview"&&req.method==="GET"){
