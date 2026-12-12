@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current development: NOVA LINK 1.4 / LAN discovery + browser handoff
+## Current development: NOVA 6.5 / NOVA LINK 1.4
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
