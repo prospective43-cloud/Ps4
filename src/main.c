@@ -149,6 +149,17 @@ static void probe_backend(void){
  else if(code>0)snprintf(network_status,sizeof(network_status),"HTTP ERROR %d",code);
  else snprintf(network_status,sizeof(network_status),"NETWORK ERROR %08X",(unsigned int)r);
 }
+static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c){
+ const char *p=s;
+ for(int line=0;line<max_lines&&*p;line++){
+  char out[196];int n=0,last_space=-1;
+  while(*p&&n<max_chars){if(*p==' '||*p=='\\t')last_space=n;out[n++]=*p++;if(*p==' '&&n>=max_chars-12&&last_space>=0)break;}
+  if(*p&&n>=max_chars&&last_space>0){p-=n-last_space; n=last_space;}
+  while(n>0&&out[n-1]==' ')n--;out[n]=0;
+  txt(out,x,y+line*24,1,c);
+  while(*p==' ')p++;
+ }
+}
 static void sync_latest(void){
  char base[256]={0},token[512]={0},url[320]={0},reply[8192]={0};int code=0;
  FILE *fp=fopen("/data/nova/backend.url","r");
@@ -187,7 +198,7 @@ static void draw_ai32(int t){
  panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("PHONE COMPANION / CHATGPT ACCOUNT SESSION",610,310,2,WHITE);
  panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
  panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("LATEST AI RESPONSE / PRESS X TO SYNC",610,578,1,CYAN);txt("STATUS:",610,630,1,MUTED);txt(network_status,690,630,1,PINK);
- panel(530,792,1320,200,PANEL,LINE);txt("LATEST FROM YOUR PHONE",580,830,2,CYAN);txt(latest_title,580,872,1,PURPLE);txt(latest_answer,580,910,1,WHITE);
+ panel(530,792,1320,200,PANEL,LINE);txt("LATEST FROM YOUR PHONE",580,830,2,CYAN);txt(latest_title,580,872,1,PURPLE);txt_wrap(latest_answer,580,900,180,3,WHITE);
 }
 static void draw_music32(int t){
  nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
