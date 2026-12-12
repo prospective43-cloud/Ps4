@@ -6,3 +6,8 @@ build/
 eboot.bin
 sce_sys/param.sfo
 sce_sys/icon0.png
+
+backend/data/
+.env
+.env.*
+!.env.example
