@@ -10,7 +10,7 @@
 #define NOVA_NET_POOL (64 * 1024)
 #define NOVA_SSL_POOL (128 * 1024U)
 #define NOVA_HTTP_POOL (128 * 1024U)
-#define NOVA_HTTP_UA "NOVA/6.1 (PlayStation 4; OpenOrbis)"
+#define NOVA_HTTP_UA "NOVA/6.5 (PlayStation 4; OpenOrbis)"
 #define NOVA_HTTP_1_1 2
 #define NOVA_METHOD_GET 0
 #define NOVA_METHOD_POST 1
@@ -28,6 +28,8 @@ extern int32_t sceHttpInit(int32_t netPoolId, int32_t sslId, size_t poolSize);
 extern int32_t sceHttpTerm(int32_t httpId);
 extern int32_t sceHttpCreateTemplate(int32_t httpId,const char *agent,int32_t version,int32_t proxy);
 extern int32_t sceHttpSetConnectTimeOut(int32_t id,uint32_t usec);
+extern int32_t sceHttpSetResolveTimeOut(int32_t id,uint32_t usec);
+extern int32_t sceHttpSetSendTimeOut(int32_t id,uint32_t usec);
 extern int32_t sceHttpCreateConnectionWithURL(int32_t tpl,const char *url,bool keepalive);
 extern int32_t sceHttpCreateRequestWithURL(int32_t conn,int32_t method,const char *url,uint64_t length);
 extern int32_t sceHttpAddRequestHeader(int32_t id,const char *name,const char *value,int32_t mode);
@@ -46,8 +48,8 @@ int nova_net_init(void){
  r=sceSysmoduleLoadModuleInternal(NOVA_MOD_SSL);if(r<0)return r;
  r=sceNetInit();if(r<0)return r;
  net_pool=sceNetPoolCreate("novaNetPool",NOVA_NET_POOL,0);if(net_pool<0)return net_pool;
- ssl_ctx=sceSslInit(NOVA_SSL_POOL);if(ssl_ctx<0)return ssl_ctx;
- http_ctx=sceHttpInit(net_pool,ssl_ctx,NOVA_HTTP_POOL);if(http_ctx<0)return http_ctx;
+ ssl_ctx=sceSslInit(NOVA_SSL_POOL);if(ssl_ctx<0){int e=ssl_ctx;sceNetPoolDestroy(net_pool);net_pool=-1;return e;}
+ http_ctx=sceHttpInit(net_pool,ssl_ctx,NOVA_HTTP_POOL);if(http_ctx<0){int e=http_ctx;sceSslTerm(ssl_ctx);ssl_ctx=-1;sceNetPoolDestroy(net_pool);net_pool=-1;return e;}
  net_ready=1;return 0;
 }
 void nova_net_term(void){
@@ -63,7 +65,9 @@ static int request(const char *url,int method,const char *bearer,const char *bod
  int tpl=-1,conn=-1,req=-1,result=-1;
  size_t body_len=body?strlen(body):0;
  tpl=sceHttpCreateTemplate(http_ctx,NOVA_HTTP_UA,NOVA_HTTP_1_1,1);if(tpl<0){result=tpl;goto done;}
- sceHttpSetConnectTimeOut(tpl,5000000);
+ if(sceHttpSetResolveTimeOut(tpl,5000000)<0){result=-20;goto done;}
+ if(sceHttpSetConnectTimeOut(tpl,8000000)<0){result=-21;goto done;}
+ if(sceHttpSetSendTimeOut(tpl,8000000)<0){result=-22;goto done;}
  conn=sceHttpCreateConnectionWithURL(tpl,url,1);if(conn<0){result=conn;goto done;}
  req=sceHttpCreateRequestWithURL(conn,method,url,(uint64_t)body_len);if(req<0){result=req;goto done;}
  if(method==NOVA_METHOD_POST){
