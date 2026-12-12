@@ -72,9 +72,11 @@ const server=http.createServer(async(req,res)=>{
       const messages=b.messages.slice(-MAX_MESSAGES).filter(m=>["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,12000)}));
       if(!messages.length) return json(res,400,{error:"No valid messages"});
       const s=await loadStore();
+      const prior=s.conversations.find(c=>c.id===(b.conversationId||""))?.messages||[];
+      const history=[...prior,...messages].slice(-MAX_MESSAGES);
       const memory=s.memories.slice(0,30).map(m=>"- "+m.text).join("\n");
       const system="You are NOVA, a thoughtful, capable assistant. Be accurate, admit uncertainty, ask focused questions only when needed. Use relevant saved user memories carefully. Never claim tools, browsing, or actions you did not perform.\n\nSaved user context:\n"+(memory||"No saved memories yet.");
-      const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...messages],temperature:0.7})});
+      const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
       const data=await upstream.json().catch(()=>({}));
       if(!upstream.ok) return json(res,502,{error:data.error?.message||"AI provider request failed",providerStatus:upstream.status});
       const answer=data.choices?.[0]?.message?.content;
