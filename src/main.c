@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include "network.h"
+#include "discovery.h"
 typedef unsigned short u_short;
 typedef unsigned int u_int;
 #include <orbis/libkernel.h>
@@ -110,6 +111,14 @@ static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
 static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
+static int discover_backend_if_missing(void){
+ FILE *check=fopen("/data/nova/backend.url","r");
+ if(check){fclose(check);return 0;}
+ char found[160];
+ int rc=nova_discover_backend(found,sizeof(found));
+ if(rc==0){boot_mark("phone backend discovered automatically");return 0;}
+ return rc;
+}
 static int json_int_field(const char *json,const char *field){
  char key[64];snprintf(key,sizeof(key),"\"%s\":",field);
  const char *p=strstr(json,key);if(!p)return 0;p+=strlen(key);
@@ -117,6 +126,7 @@ static int json_int_field(const char *json,const char *field){
 }
 static void sync_nexus(void){
  mkdir("/data/nova",0777);
+ char discovered[160];if(nova_discover_backend(discovered,sizeof(discovered))==0)boot_mark("phone backend found by LAN discovery");
  char base[256]={0},token[512]={0},url[320]={0},reply[4096]={0};int code=0;
  FILE *fp=fopen("/data/nova/backend.url","r");
  if(!fp){strncpy(nexus_status,"BACKEND URL MISSING",sizeof(nexus_status)-1);return;}
@@ -149,6 +159,7 @@ static void json_unescape_field(const char *reply,const char *field,char *out,si
  }out[n]=0;
 }
 static void send_native_prompt(void){
+ discover_backend_if_missing();
  if(!native_prompt_len){strncpy(network_status,"TYPE A MESSAGE FIRST",sizeof(network_status)-1);return;}
  char base[256]={0},token[512]={0},url[320]={0},body[1024]={0},reply[8192]={0};int code=0;
  FILE *fp=fopen("/data/nova/backend.url","r");
@@ -217,6 +228,7 @@ static void open_youtube_on_ps4(void){
 }
 static void sync_latest(void){
  mkdir("/data/nova",0777);
+ discover_backend_if_missing();
  char base[256]={0},token[512]={0},url[320]={0},reply[8192]={0};int code=0;
  FILE *fp=fopen("/data/nova/backend.url","r");
  if(!fp){strncpy(network_status,"BACKEND URL FILE MISSING",sizeof(network_status)-1);return;}
@@ -267,7 +279,7 @@ static void draw_music32(int t){
  txt("Search, queue, playlists and saved tracks",530,454,2,MUTED);
  txt("are managed by the phone companion.",530,490,2,MUTED);
  txt("PHONE PLAYER IS SEPARATE FROM CONSOLE AUDIO.",530,548,1,MUTED);
- panel(530,610,590,82,PANEL2,CYAN);txt("R1  REFRESH NEXUS LINK",560,638,2,WHITE);
+ panel(530,610,590,82,PANEL2,CYAN);txt("R1  FIND PHONE + SYNC",560,638,2,WHITE);
  panel(530,710,590,82,PANEL2,PINK);txt("R2  OPEN YOUTUBE ON PS4",560,738,2,WHITE);
  panel(100,820,1020,100,PANEL2,LINE);txt("LINK STATUS",140,844,1,CYAN);txt(nexus_status,140,878,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
  panel(1270,142,580,760,PANEL,LINE);txt("YOUR MUSIC COLLECTION",1320,190,2,WHITE);
@@ -295,7 +307,7 @@ static void draw_settings32(int t){
  panel(70,370,850,220,PANEL,LINE);
  txt("NETWORK CONFIGURATION",110,410,2,WHITE);
  txt(nova_file_exists("/data/nova/backend.url")?"BACKEND URL FILE: PRESENT":"BACKEND URL FILE: MISSING",110,466,1,CYAN);
- txt("PATH: /DATA/NOVA/BACKEND.URL",110,510,1,MUTED);
+ txt("AUTO DISCOVERY: UDP 8788 / MANUAL URL FALLBACK",110,510,1,MUTED);
  panel(960,370,890,220,PANEL,LINE);
  txt("STARTUP DIAGNOSTICS",1000,410,2,WHITE);
  txt("BOOT TRACE: /DATA/NOVA/BOOT.LOG",1000,466,1,CYAN);
@@ -307,7 +319,7 @@ static void draw_settings32(int t){
  txt("EMBEDDED WEBVIEW: NOT IN THIS BUILD",110,810,1,PINK);
  txt("YOUTUBE AUDIO: PS4 SYSTEM BROWSER BRIDGE",980,730,1,CYAN);
  txt("CONTROLLER: DUALSHOCK 4 / R1 REFRESHES LINK",980,770,1,CYAN);
- txt("R1: SYNC STATUS     CIRCLE: BACK",980,810,1,MUTED);
+ txt("R1: DISCOVER PHONE + SYNC     CIRCLE: BACK",980,810,1,MUTED);
 }
 
 int main(){
