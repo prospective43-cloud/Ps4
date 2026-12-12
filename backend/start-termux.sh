@@ -23,6 +23,7 @@ if [ ! -s "$NOVA_DATA_DIR/device-token.txt" ]; then
   openssl rand -hex 24 > "$NOVA_DATA_DIR/device-token.txt"
   chmod 600 "$NOVA_DATA_DIR/device-token.txt"
 fi
+chmod 600 "$NOVA_DATA_DIR/device-token.txt"
 export NOVA_TOKEN="$(cat "$NOVA_DATA_DIR/device-token.txt")"
 export PORT HOST NOVA_DISCOVERY_PORT NOVA_DATA_DIR NOVA_DISCOVERY_ENABLED
 
