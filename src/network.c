@@ -94,6 +94,9 @@ done:
 int nova_net_get(const char *url,char *out,size_t out_size,int *http_status){
  return request(url,NOVA_METHOD_GET,NULL,NULL,out,out_size,http_status);
 }
+int nova_net_get_auth(const char *url,const char *bearer,char *out,size_t out_size,int *http_status){
+ return request(url,NOVA_METHOD_GET,bearer,NULL,out,out_size,http_status);
+}
 int nova_net_post_json(const char *url,const char *bearer,const char *json_body,char *out,size_t out_size,int *http_status){
  return request(url,NOVA_METHOD_POST,bearer,json_body,out,out_size,http_status);
 }
