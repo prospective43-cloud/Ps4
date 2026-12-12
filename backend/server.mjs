@@ -109,7 +109,7 @@ const server=http.createServer(async(req,res)=>{
       const page=await readFile(path.resolve(process.cwd(),"../web/player.html"));
       res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
     }
-    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.2.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),features:["conversation-memory","wave-library","wave-playlists","phone-link","overview"]});
+    if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.3.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),features:["conversation-memory","wave-library","wave-playlists","phone-link","one-time-device-pairing","device-revocation","overview"]});
     if(url.pathname==="/api/pair/claim"&&req.method==="POST"){
       const ip=req.socket.remoteAddress||"unknown",now=Date.now(),slot=pairAttempts.get(ip)||{start:now,count:0};
       if(now-slot.start>60000){slot.start=now;slot.count=0;}slot.count++;pairAttempts.set(ip,slot);
