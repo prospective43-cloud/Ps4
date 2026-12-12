@@ -25,16 +25,19 @@ jobs:
       - name: Build create-gp4 utility
         shell: bash
         run: |
-          mkdir -p /tmp/create-gp4-src
+          mkdir -p /tmp/create-gp4-src /tmp/create-fself-src
           curl -fsSL https://github.com/OpenOrbis/create-gp4/archive/refs/heads/master.tar.gz | tar -xz -C /tmp/create-gp4-src --strip-components=1
+          curl -fsSL https://github.com/OpenOrbis/create-fself/archive/refs/heads/master.tar.gz | tar -xz -C /tmp/create-fself-src --strip-components=1
           (cd /tmp/create-gp4-src/cmd/create-gp4 && go build -o /tmp/create-gp4 .)
-          chmod +x /tmp/create-gp4
+          (cd /tmp/create-fself-src/cmd/create-fself && go build -o /tmp/create-fself -modfile=go-linux.mod)
+          chmod +x /tmp/create-gp4 /tmp/create-fself
 
       - name: Build PS4 package
         run: |
           docker run --rm --user root -w /workspace \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v /tmp/create-gp4:/lib/OpenOrbisSDK/bin/linux/create-gp4:ro \
+            -v /tmp/create-fself:/lib/OpenOrbisSDK/bin/linux/create-fself:ro \
             openorbisofficial/toolchain:latest make pkg
 
       - name: Inspect linked ELF on build failure
