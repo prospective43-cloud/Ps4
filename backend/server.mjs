@@ -1,6 +1,6 @@
 import http from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID, randomBytes, randomInt, createHash, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
 import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
@@ -18,6 +18,9 @@ const CORS_ORIGINS = (process.env.NOVA_CORS_ORIGINS || "*").split(",").map(x=>x.
 const YT_CACHE_MS = 5 * 60 * 1000;
 const youtubeCache = new Map();
 let storeWrite = Promise.resolve();
+let activePairCode = null;
+const pairAttempts = new Map();
+const hashToken = token => createHash("sha256").update(token).digest("hex");
 const MAX_BODY = 128 * 1024;
 const MAX_MESSAGES = 24;
 const rate = new Map();
@@ -62,12 +65,12 @@ async function loadStore() {
   await mkdir(DATA_DIR,{recursive:true});
   let raw;
   try { raw=await readFile(STORE,"utf8"); }
-  catch(error) { if(error.code==="ENOENT")return {memories:[],conversations:[],wave:[],playlists:[]};throw error; }
+  catch(error) { if(error.code==="ENOENT")return {memories:[],conversations:[],wave:[],playlists:[],devices:[]};throw error; }
   let value;
   try { value=JSON.parse(raw); }
   catch { throw new Error("NOVA data store is not valid JSON. Preserve the file and restore a backup before writing new data."); }
   if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("NOVA data store has an invalid root structure.");
-  return {memories:Array.isArray(value.memories)?value.memories:[],conversations:Array.isArray(value.conversations)?value.conversations:[],wave:Array.isArray(value.wave)?value.wave:[],playlists:Array.isArray(value.playlists)?value.playlists:[]};
+  return {memories:Array.isArray(value.memories)?value.memories:[],conversations:Array.isArray(value.conversations)?value.conversations:[],wave:Array.isArray(value.wave)?value.wave:[],playlists:Array.isArray(value.playlists)?value.playlists:[],devices:Array.isArray(value.devices)?value.devices:[]};
 }
 async function saveStore(store) {
   await mkdir(DATA_DIR,{recursive:true});
@@ -102,7 +105,32 @@ const server=http.createServer(async(req,res)=>{
       res.writeHead(200,{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"});return res.end(page);
     }
     if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA NEXUS",version:"1.2.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY),features:["conversation-memory","wave-library","wave-playlists","phone-link","overview"]});
-    if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(url.pathname==="/api/pair/claim"&&req.method==="POST"){
+      const ip=req.socket.remoteAddress||"unknown",now=Date.now(),slot=pairAttempts.get(ip)||{start:now,count:0};
+      if(now-slot.start>60000){slot.start=now;slot.count=0;}slot.count++;pairAttempts.set(ip,slot);
+      if(slot.count>12)return json(res,429,{error:"Pairing attempt limit reached. Wait one minute."});
+      const b=await body(req),code=String(b.code||"").replace(/\\s/g,"");
+      if(!activePairCode||activePairCode.expiresAt<now||activePairCode.attempts>=8){activePairCode=null;return json(res,410,{error:"Pairing code expired. Generate a new code on your phone."});}
+      if(!/^\\d{6}$/.test(code)||!safeEqual(code,activePairCode.code)){activePairCode.attempts++;return json(res,401,{error:"Pairing code is incorrect."});}
+      activePairCode=null;
+      const deviceToken=randomBytes(32).toString("hex"),device={id:randomUUID(),label:String(b.label||"NOVA PS4").slice(0,60),tokenHash:hashToken(deviceToken),createdAt:new Date().toISOString(),revoked:false};
+      await updateStore(store=>{store.devices.unshift(device);store.devices=store.devices.slice(0,20);});
+      return json(res,200,{paired:true,deviceToken,deviceId:device.id,label:device.label});
+    }
+    if(!await authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server or pair this device."});
+    if(url.pathname==="/api/pair/code"&&req.method==="POST"){
+      const code=String(randomInt(0,1000000)).padStart(6,"0");
+      activePairCode={code,expiresAt:Date.now()+3*60*1000,attempts:0};
+      return json(res,200,{code,expiresInSeconds:180,message:"Enter this code on your PS4. It can be used once."});
+    }
+    if(url.pathname==="/api/pair/devices"&&req.method==="GET"){
+      const store=await loadStore();return json(res,200,{devices:store.devices.map(({tokenHash,...d})=>d)});
+    }
+    if(url.pathname.startsWith("/api/pair/devices/")&&req.method==="DELETE"){
+      const id=decodeURIComponent(url.pathname.slice("/api/pair/devices/".length));let revoked=false;
+      await updateStore(store=>{const device=store.devices.find(d=>d.id===id);if(device){device.revoked=true;device.revokedAt=new Date().toISOString();revoked=true;}});
+      return json(res,200,{revoked});
+    }
     if(url.pathname==="/api/wave/library"&&req.method==="GET"){ const store=await loadStore(); return json(res,200,{tracks:store.wave||[]}); }
     if(url.pathname==="/api/wave/library"&&req.method==="PUT"){
       const b=await body(req);if(!Array.isArray(b.tracks))return json(res,400,{error:"tracks array required"});
