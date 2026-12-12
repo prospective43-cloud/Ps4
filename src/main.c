@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include "network.h"
 #include "discovery.h"
 typedef unsigned short u_short;
