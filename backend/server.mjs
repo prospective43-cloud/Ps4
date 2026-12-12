@@ -1,9 +1,10 @@
 import http from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { randomUUID, randomBytes, randomInt, createHash, timingSafeEqual } from "node:crypto";
+import { randomUUID, randomBytes, timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import { startSignIn, finishSignIn, accountStatus, availableModels, createResponse } from "./siwc.mjs";
 import { chooseMemories, compactHistory, normalizeTracks, normalizePlaylists } from "./nexus-core.mjs";
+import { createPairingCode, normalizePairingCode, isPairingCode, hashDeviceToken } from "./pairing-core.mjs";
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -20,7 +21,7 @@ const youtubeCache = new Map();
 let storeWrite = Promise.resolve();
 let activePairCode = null;
 const pairAttempts = new Map();
-const hashToken = token => createHash("sha256").update(token).digest("hex");
+const hashToken = hashDeviceToken;
 const MAX_BODY = 128 * 1024;
 const MAX_MESSAGES = 24;
 const rate = new Map();
@@ -114,9 +115,9 @@ const server=http.createServer(async(req,res)=>{
       const ip=req.socket.remoteAddress||"unknown",now=Date.now(),slot=pairAttempts.get(ip)||{start:now,count:0};
       if(now-slot.start>60000){slot.start=now;slot.count=0;}slot.count++;pairAttempts.set(ip,slot);
       if(slot.count>12)return json(res,429,{error:"Pairing attempt limit reached. Wait one minute."});
-      const b=await body(req),code=String(b.code||"").replace(/\s/g,"");
+      const b=await body(req),code=normalizePairingCode(b.code);
       if(!activePairCode||activePairCode.expiresAt<now||activePairCode.attempts>=8){activePairCode=null;return json(res,410,{error:"Pairing code expired. Generate a new code on your phone."});}
-      if(!/^\d{6}$/.test(code)||!safeEqual(code,activePairCode.code)){activePairCode.attempts++;return json(res,401,{error:"Pairing code is incorrect."});}
+      if(!isPairingCode(code)||!safeEqual(code,activePairCode.code)){activePairCode.attempts++;return json(res,401,{error:"Pairing code is incorrect."});}
       activePairCode=null;
       const deviceToken=randomBytes(32).toString("hex"),device={id:randomUUID(),label:String(b.label||"NOVA PS4").slice(0,60),tokenHash:hashToken(deviceToken),createdAt:new Date().toISOString(),revoked:false};
       await updateStore(store=>{store.devices.unshift(device);store.devices=store.devices.slice(0,20);});
@@ -124,8 +125,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(!await authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server or pair this device."});
     if(url.pathname==="/api/pair/code"&&req.method==="POST"){
-      const code=String(randomInt(0,1000000)).padStart(6,"0");
-      activePairCode={code,expiresAt:Date.now()+3*60*1000,attempts:0};
+      activePairCode=createPairingCode();
       return json(res,200,{code,expiresInSeconds:180,message:"Enter this code on your PS4. It can be used once."});
     }
     if(url.pathname==="/api/pair/devices"&&req.method==="GET"){
