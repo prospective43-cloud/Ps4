@@ -47,7 +47,7 @@ test("playlist normalization bounds playlist and track collections",()=>{
 
 test("pairing codes are six digits, expire after three minutes, and start with zero attempts",()=>{
   const pair=createPairingCode(1000);
-  assert.match(pair.code,/^\\d{6}$/);
+  assert.match(pair.code,/^\d{6}$/);
   assert.equal(pair.expiresAt,181000);
   assert.equal(pair.attempts,0);
 });
