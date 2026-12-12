@@ -1,5 +1,5 @@
 TITLE       := NOVA
-VERSION     := 5.50
+VERSION     := 6.00
 TITLE_ID    := NOVA00001
 CONTENT_ID  := IV0000-NOVA00001_00-NOVAPS4APP000000
 LIBS        := -lc -lkernel -lSceVideoOut -lScePad -lSceUserService
