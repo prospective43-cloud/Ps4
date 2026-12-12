@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current release: 6.1
+## Current release: 6.2 / NOVA NEXUS
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
@@ -15,9 +15,9 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - CI builds and validates the PS4 PKG.
 
 ### Web companions
-- `web/ai.html`: AI chat UI with conversation continuity and saved-memory controls.
-- `web/player.html`: full Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local queue persistence, saved tracks and backend-synced library.
-- `backend/server.mjs`: server-side AI provider proxy, conversation persistence, memory API, YouTube Data API search and authenticated Wave library storage.
+- `web/ai.html`: AI Studio with relevant-memory context, model selection, conversation search/delete, export, copy-answer, cancellable requests and a live ecosystem overview.
+- `web/player.html`: Wave player with YouTube search, queue, previous/next, shuffle, repeat, seek, volume, browser-local persistence, saved library and named playlists synced to the backend.
+- `backend/server.mjs`: server-side AI provider proxy, serialized atomic store updates, relevance-ranked memory context, compact conversation windows, request timeouts, YouTube search caching, dashboard stats, conversation deletion, and authenticated Wave library/playlist APIs.
 
 ## Important architecture boundary
 
@@ -32,14 +32,15 @@ The Wave companion uses YouTube's official embedded player. It does not extract 
 3. Set `NODE_ENV=production`, a long private `NOVA_TOKEN`, and your AI provider's `AI_API_KEY`.
 4. Set `AI_MODEL` to a model available to your provider. The default is `gpt-4.1`.
 5. Set `YOUTUBE_DATA_API_KEY` to enable YouTube search. This is optional for AI chat.
-6. Mount a persistent volume at `NOVA_DATA_DIR` so saved memories and conversations survive restarts.
+6. Mount a persistent volume at `NOVA_DATA_DIR` so saved memories, conversations, Wave tracks and playlists survive restarts.
+7. Configure `NOVA_CORS_ORIGINS` with the exact origins hosting your companion pages. `*` is supported for non-cookie Bearer-token clients; use an explicit allowlist for production.
 7. Run `npm start` from `backend/`.
 
 Never put `AI_API_KEY` in the browser page, GitHub repository, or PS4 PKG. The backend expects `Authorization: Bearer NOVA_TOKEN` for API routes. The JSON store is access-restricted at the file level but is not encrypted at rest by this starter implementation; use encrypted persistent storage on the host for sensitive memories.
 
 ## Use the companions
 
-Host `web/ai.html` and `web/player.html` on a static web host. Enter the backend URL and private NOVA token in the page. The AI page sends chat requests to `POST /api/chat` and can save memories through `POST /api/memory`. The Wave page searches YouTube through `GET /api/youtube/search?q=...` and plays the selected video through YouTube's official IFrame Player API.
+Host `web/ai.html` and `web/player.html` on a static web host. Enter the backend URL and private NOVA token in the page. The AI page sends chat requests to `POST /api/chat` and can save memories through `POST /api/memory`. The Wave page searches YouTube through `GET /api/youtube/search?q=...` and plays the selected video through YouTube's official IFrame Player API. Wave search results are cached for five minutes to reduce repeat provider requests. The AI engine ranks saved memories against the latest user message, then compacts the conversation window before sending context to the provider.
 
 ## Backend API
 - `GET /health`
