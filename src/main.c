@@ -231,16 +231,22 @@ static void txt_wrap(const char *s,int x,int y,int max_chars,int max_lines,RGB c
 static void open_orbisweb_on_ps4(void){
  int mod=sceSysmoduleLoadModuleInternal(NOVA_MOD_SYSTEM_SERVICE);
  if(mod<0){snprintf(network_status,sizeof(network_status),"SYSTEM SERVICE ERROR %d",mod);return;}
- NovaLncAppParam param={0};
- param.size=sizeof(param);
- param.user_id=(uint32_t)(nova_active_user_id>=0?nova_active_user_id:0);
- param.app_opt=0;
- param.launch_check_flag=0;
- const char *args[]={NULL};
- boot_mark("requesting OrbisWeb external WebKit app");
- sceSystemServiceLaunchApp("WISP00001",args,&param);
- strncpy(network_status,"ORBISWEB LAUNCH REQUESTED",sizeof(network_status)-1);
- boot_mark("OrbisWeb launch requested; confirm browser opened on console");
+ struct stat installed;
+ if(stat("/user/app/WISP00001/eboot.bin",&installed)==0){
+  NovaLncAppParam param={0};
+  param.size=sizeof(param);
+  param.user_id=(uint32_t)(nova_active_user_id>=0?nova_active_user_id:0);
+  param.app_opt=0;
+  param.launch_check_flag=0;
+  const char *args[]={NULL};
+  boot_mark("launching installed OrbisWeb WebKit app");
+  sceSystemServiceLaunchApp("WISP00001",args,&param);
+  strncpy(network_status,"ORBISWEB LAUNCH REQUESTED",sizeof(network_status)-1);
+ }else{
+  boot_mark("OrbisWeb not installed; opening PS4 system browser");
+  sceSystemServiceLaunchWebBrowser();
+  strncpy(network_status,"ORBISWEB MISSING / SYSTEM BROWSER OPENED",sizeof(network_status)-1);
+ }
 }
 static void sync_latest(void){
  mkdir("/data/nova",0777);
