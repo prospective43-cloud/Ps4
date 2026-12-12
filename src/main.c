@@ -151,7 +151,7 @@ static void sync_nexus(void){
  token[strcspn(token,"\r\n")]=0;
  snprintf(url,sizeof(url),"%s%sapi/overview",base,(base[strlen(base)-1]=='/')?"":"/");
  int r=nova_net_get_auth(url,token,reply,sizeof(reply),&code);
- if(r!=0||code!=200){snprintf(nexus_status,sizeof(nexus_status),"LINK ERROR HTTP %d",code);return;}
+ if(r!=0||code!=200){snprintf(nexus_status,sizeof(nexus_status),"LINK ERR %d HTTP %d",r,code);boot_mark("Nexus overview request failed");return;}
  nexus_chats=json_int_field(reply,"conversations");nexus_memories=json_int_field(reply,"memories");
  nexus_tracks=json_int_field(reply,"savedTracks");nexus_playlists=json_int_field(reply,"playlists");
  strncpy(nexus_status,"NEXUS ONLINE",sizeof(nexus_status)-1);
@@ -188,7 +188,7 @@ static void send_native_prompt(void){
     snprintf(pair_body,sizeof(pair_body),"{\"code\":\"%s\",\"label\":\"NOVA PS4\"}",native_prompt);
   strncpy(network_status,"PAIRING WITH PHONE...",sizeof(network_status)-1);
   int pair_result=nova_net_post_json(pair_url,NULL,pair_body,pair_reply,sizeof(pair_reply),&code);
-  if(pair_result!=0||code!=200){snprintf(network_status,sizeof(network_status),"PAIR FAILED HTTP %d",code);return;}
+  if(pair_result!=0||code!=200){snprintf(network_status,sizeof(network_status),"PAIR ERR %d HTTP %d",pair_result,code);boot_mark("phone pairing request failed");return;}
   json_unescape_field(pair_reply,"deviceToken",token,sizeof(token));
   if(strlen(token)<32){strncpy(network_status,"PAIR RESPONSE INVALID",sizeof(network_status)-1);return;}
   fp=fopen("/data/nova/backend.token","w");
@@ -208,7 +208,7 @@ static void send_native_prompt(void){
  snprintf(url,sizeof(url),"%s%sapi/chat",base,(base[strlen(base)-1]=='/')?"":"/");
  strncpy(network_status,"SENDING TO NOVA AI...",sizeof(network_status)-1);
  int r=nova_net_post_json(url,token,body,reply,sizeof(reply),&code);
- if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"AI REQUEST FAILED HTTP %d",code);return;}
+ if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"AI ERR %d HTTP %d",r,code);boot_mark("native AI request failed");return;}
  json_unescape_field(reply,"id",native_conversation_id,sizeof(native_conversation_id));
  json_unescape_field(reply,"answer",latest_answer,sizeof(latest_answer));
  strncpy(latest_title,"NOVA / NATIVE CHAT",sizeof(latest_title)-1);
@@ -256,7 +256,7 @@ static void sync_latest(void){
  token[strcspn(token,"\r\n")]=0;
  snprintf(url,sizeof(url),"%s%sapi/native/latest",base,(base[strlen(base)-1]=='/')?"":"/");
  int r=nova_net_get_auth(url,token,reply,sizeof(reply),&code);
- if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"SYNC ERROR HTTP %d",code);return;}
+ if(r!=0||code!=200){snprintf(network_status,sizeof(network_status),"SYNC ERR %d HTTP %d",r,code);boot_mark("latest response sync failed");return;}
  const char *p=strstr(reply,"\"title\":\"");
  if(p){p+=9;size_t n=0;while(*p&&*p!='"'&&n+1<sizeof(latest_title)){if(*p=='\\'&&p[1])p++;latest_title[n++]=*p++;}latest_title[n]=0;}
  p=strstr(reply,"\"answer\":\"");
