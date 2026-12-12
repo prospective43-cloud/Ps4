@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current release: 6.3 / NOVA LINK
+## Current release: 6.4 / NOVA LINK
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
@@ -61,7 +61,7 @@ Requires the OpenOrbis toolchain, LLVM clang/lld, and GNU make. Set `OO_PS4_TOOL
 make pkg
 ```
 
-The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. The native renderer redraws only after controller input or another state change, then waits for the framebuffer flip; it does not continuously animate or burn CPU on idle frames. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
+The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. The native renderer redraws only after controller input or another state change, then waits for the framebuffer flip; it does not continuously animate or burn CPU on idle frames. Each launch writes a checkpoint trace to `/data/nova/boot.log`; if startup fails, retrieve that file over FTP to identify the last completed initialization stage. CI now validates the generated SELF magic/header/declared size and confirms the GP4 manifest includes the executable, SFO and icon before validating the PKG. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
 
 ## Controls
 - On the dashboard: D-pad left/right/up/down changes the selected section; Cross opens it.
