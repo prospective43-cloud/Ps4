@@ -10,10 +10,10 @@ const STORE = path.join(DATA_DIR, "memory.json");
 const TOKEN = process.env.NOVA_TOKEN || "";
 const AI_URL = process.env.AI_BASE_URL || "https://api.openai.com/v1";
 const AI_KEY = process.env.AI_API_KEY || "";
-const AI_MODEL = process.env.AI_MODEL || "gpt-4o-mini";
+const AI_MODEL = process.env.AI_MODEL || "gpt-4.1";
 const YT_KEY = process.env.YOUTUBE_DATA_API_KEY || "";
 const MAX_BODY = 128 * 1024;
-const MAX_MESSAGES = 40;
+const MAX_MESSAGES = 24;
 const rate = new Map();
 function rateLimited(req) {
   const key=req.socket.remoteAddress||"unknown"; const now=Date.now();
@@ -79,12 +79,12 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/chat" && req.method==="POST"){
       if(!AI_KEY) return json(res,503,{error:"AI is not configured. Set AI_API_KEY and AI_MODEL on the backend host."});
       const b=await body(req); if(!Array.isArray(b.messages)) return json(res,400,{error:"messages array required"});
-      const messages=b.messages.slice(-MAX_MESSAGES).filter(m=>["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,12000)}));
+      const messages=b.messages.slice(-MAX_MESSAGES).filter(m=>["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
       if(!messages.length) return json(res,400,{error:"No valid messages"});
       const s=await loadStore();
       const prior=s.conversations.find(c=>c.id===(b.conversationId||""))?.messages||[];
       const history=[...prior,...messages].slice(-MAX_MESSAGES);
-      const memory=s.memories.slice(0,30).map(m=>"- "+m.text).join("\n");
+      const memory=s.memories.slice(0,20).map(m=>"- "+m.text.slice(0,500)).join("\n");
       const system="You are NOVA, a thoughtful, capable assistant. Be accurate, admit uncertainty, ask focused questions only when needed. Use relevant saved user memories carefully. Never claim tools, browsing, or actions you did not perform.\n\nSaved user context:\n"+(memory||"No saved memories yet.");
       const upstream=await fetch(AI_URL.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+AI_KEY},body:JSON.stringify({model:AI_MODEL,messages:[{role:"system",content:system},...history],temperature:0.7})});
       const data=await upstream.json().catch(()=>({}));
