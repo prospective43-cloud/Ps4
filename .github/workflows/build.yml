@@ -22,14 +22,6 @@ jobs:
           python assets/create_icon.py
           test -s package-assets/icon0.png
 
-      - name: Inspect OpenOrbis toolchain packaging tools
-        run: |
-          docker run --rm openorbisofficial/toolchain:latest bash -lc '
-            echo "SDK=$OO_PS4_TOOLCHAIN"
-            find "$OO_PS4_TOOLCHAIN/bin" -maxdepth 3 -type f | sort | grep -E "create-fself|create-eboot|create-gp4|PkgTool" || true
-            find "$OO_PS4_TOOLCHAIN/bin" -maxdepth 3 -type f -exec file {} \; | grep -E "create-fself|create-eboot|create-gp4|PkgTool" || true
-          '
-
       - name: Build create-gp4 utility
         shell: bash
         run: |
