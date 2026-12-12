@@ -116,7 +116,6 @@ static void draw_home(int tick,int page){
  txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA LINK 6.5",1530,980,1,MUTED);
 }
 
-static int selected_row=0;
 static char network_status[64]="NOT CHECKED";
 static char latest_answer[520]="NO RESPONSE SYNCED YET";
 static char latest_title[100]="NOVA COMPANION";
@@ -269,8 +268,6 @@ static void sync_latest(void){
  }
  latest_answer[n]=0;strncpy(network_status,"LATEST RESPONSE SYNCED",sizeof(network_status)-1);
 }
-static int screen_rows(int page){return page==4?6:5;}
-static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
 static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.5 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
@@ -316,7 +313,7 @@ static void draw_library32(int t){
  nova_header("LIBRARY / YOUR COLLECTION",t);
  const char *n[]={"AI CONVERSATIONS","SAVED MEMORIES","WAVE TRACKS","WAVE PLAYLISTS","RECENT ACTIVITY"};
  int values[]={nexus_chats,nexus_memories,nexus_tracks,nexus_playlists,0};
- for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];if(i==4)snprintf(count,sizeof(count),"PHONE");else snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
+ for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,LINE);char count[24];if(i==4)snprintf(count,sizeof(count),"PHONE");else snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
 }
 static int nova_file_exists(const char *path){FILE *f=fopen(path,"r");if(!f)return 0;fclose(f);return 1;}
 static void draw_settings32(int t){
@@ -356,7 +353,7 @@ int main(){
  boot_mark("video init starting");
  int rc=init_video();if(rc){char stage[64];snprintf(stage,sizeof(stage),"video init failed: %d",rc);boot_mark(stage);close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
  boot_mark("video initialized");
- int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;selected_row=0;
+ int page=0,opened=0,dirty=1;uint32_t previous=0;int64_t frame=1;
  for(;;){
   OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
   uint32_t b=d.buttons,pressed=b&~previous;previous=b;
@@ -367,10 +364,9 @@ int main(){
    if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
    if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
    if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
-   if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
+   if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;}
   }else{
-   if(pressed&ORBIS_PAD_BUTTON_CIRCLE){opened=0;selected_row=0;}
-   if(page!=1&&page!=4){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
+   if(pressed&ORBIS_PAD_BUTTON_CIRCLE){opened=0;}
    if(page==2){
     if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
     if(pressed&ORBIS_PAD_BUTTON_R2)open_orbisweb_on_ps4();
