@@ -1,20 +1,54 @@
 # NOVA for PlayStation 4
 
-NOVA is a controller-first native PS4 homebrew project. Its visual direction is a premium midnight interface with cyan, violet and magenta accents.
+NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current build: 0.1.0 preview
+## Current release: 6.0
 
+### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
 - DualShock 4 navigation using the PS4 Pad API.
-- Five navigable sections: Home, AI Studio, Wave Music, Library and Settings.
-- Animated starfield and card-based dashboard.
-- GitHub Actions workflow that builds and validates a PKG, then uploads it as an artifact.
+- Home, AI Studio, Wave Music, Library and Settings sections.
+- Purple / cyan / magenta visual identity and animated starfield.
+- Six-item settings navigation and local preference toggles.
+- CI builds and validates the PS4 PKG.
 
-## Build status and compatibility
+### Web companions
+- `web/ai.html`: AI chat UI with conversation continuity and saved-memory controls.
+- `web/player.html`: YouTube search and official IFrame playback controls.
+- `backend/server.mjs`: server-side AI provider proxy, conversation persistence, memory API and YouTube Data API search.
 
-The project targets a PS4 Fat running firmware 11.50 with a compatible GoldHEN environment. The CI build must complete successfully, and the resulting PKG must still be tested on the actual console. This repository does not claim hardware validation yet.
+## Important architecture boundary
 
-## Build locally
+The PS4 PKG is a native C framebuffer application. It does not currently contain a browser/WebView or HTTPS networking layer. Therefore the web companions are separate pages and are not yet embedded inside the PS4 package. Open them from a compatible browser, or use them on a phone while NOVA runs on the console. Do not assume playback from the companion is routed to the PS4.
+
+The Wave companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or provide background playback. YouTube availability and restrictions remain controlled by YouTube.
+
+## Deploy the backend
+
+1. Deploy the `backend/` folder to a Node.js 20+ host.
+2. Set environment variables from `backend/.env.example` in the host's secret manager.
+3. Set `NODE_ENV=production`, a long private `NOVA_TOKEN`, and your AI provider's `AI_API_KEY`.
+4. Set `AI_MODEL` to a model available to your provider. The default is `gpt-4o-mini`.
+5. Set `YOUTUBE_DATA_API_KEY` to enable YouTube search. This is optional for AI chat.
+6. Mount a persistent volume at `NOVA_DATA_DIR` so saved memories and conversations survive restarts.
+7. Run `npm start` from `backend/`.
+
+Never put `AI_API_KEY` in the browser page, GitHub repository, or PS4 PKG. The backend expects `Authorization: Bearer NOVA_TOKEN` for API routes. The JSON store is access-restricted at the file level but is not encrypted at rest by this starter implementation; use encrypted persistent storage on the host for sensitive memories.
+
+## Use the companions
+
+Host `web/ai.html` and `web/player.html` on a static web host. Enter the backend URL and private NOVA token in the page. The AI page sends chat requests to `POST /api/chat` and can save memories through `POST /api/memory`. The Wave page searches YouTube through `GET /api/youtube/search?q=...` and plays the selected video through YouTube's official IFrame Player API.
+
+## Backend API
+- `GET /health`
+- `GET /api/memory`
+- `POST /api/memory` with `{ "text": "...", "category": "note" }`
+- `DELETE /api/memory/:id`
+- `GET /api/conversations/:id`
+- `POST /api/chat` with `{ "messages": [{"role":"user","content":"..."}], "conversationId": "optional" }`
+- `GET /api/youtube/search?q=artist%20song`
+
+## Build the PS4 package
 
 Requires the OpenOrbis toolchain, LLVM clang/lld, and GNU make. Set `OO_PS4_TOOLCHAIN` to the SDK directory, then run:
 
@@ -22,20 +56,13 @@ Requires the OpenOrbis toolchain, LLVM clang/lld, and GNU make. Set `OO_PS4_TOOL
 make pkg
 ```
 
+The GitHub Actions workflow also validates backend JavaScript syntax and validates the resulting PKG. A successful CI build is not proof of hardware compatibility; test on the actual PS4.
+
 ## Controls
-
-- D-pad left/right/up/down: move between sections.
-- Circle: return to Home.
-- Cross: reserved for opening the selected module in a later UI milestone.
-
-## Roadmap
-
-1. Validate the native shell and package on real PS4 hardware.
-2. Add real page-specific screens and text entry.
-3. Add a secure cloud AI gateway. API keys must remain server-side.
-4. Add legal music-stream integrations and local playlists.
-5. Add persistent chat history, settings and library storage.
+- D-pad left/right/up/down: navigate sections and lists.
+- Cross: open a module / toggle supported local settings / demo music controls.
+- Circle: return to the dashboard.
+- In the Wave demo, left/right changes the selected demo track. This is not audio playback inside the native shell.
 
 ## Security
-
 Never commit API keys, passwords, private tokens, or personal credentials to this repository or to a PKG.
