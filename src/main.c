@@ -130,12 +130,26 @@ static void draw_music(int tick){
  txt("NOVA  /  WAVE MUSIC",1510,990,1,MUTED);
 }
 
-NaN
+static int selected_row=0;
+static char network_status[64]="NOT CHECKED";
+static void probe_backend(void){
+ char base[256]={0},url[320]={0},reply[512]={0};int code=0;
+ FILE *fp=fopen("/data/nova/backend.url","r");
+ if(!fp){strncpy(network_status,"CONFIG FILE MISSING",sizeof(network_status)-1);return;}
+ if(!fgets(base,sizeof(base),fp)){fclose(fp);strncpy(network_status,"EMPTY BACKEND URL",sizeof(network_status)-1);return;}
+ fclose(fp);base[strcspn(base,"\r\n")]=0;
+ if(!base[0]){strncpy(network_status,"EMPTY BACKEND URL",sizeof(network_status)-1);return;}
+ snprintf(url,sizeof(url),"%s%shealth",base,(base[strlen(base)-1]=='/')?"":"/");
+ int r=nova_net_get(url,reply,sizeof(reply),&code);
+ if(r==0 && code==200)strncpy(network_status,"BACKEND ONLINE",sizeof(network_status)-1);
+ else if(code>0)snprintf(network_status,sizeof(network_status),"HTTP ERROR %d",code);
+ else snprintf(network_status,sizeof(network_status),"NETWORK ERROR %08X",(unsigned int)r);
+}
 static int setting_values[6]={0,1,0,1,1,0};
 static const char *setting_states[6]={"NOT LINKED","USER CONTROLLED","NOT CONNECTED","VIOLET NEON","DUALSHOCK 4","NOVA 6.1"};
 static int screen_rows(int page){return page==4?6:5;}
 static void move_selection(int delta,int page){int n=screen_rows(page);selected_row=(selected_row+delta+n)%n;}
-static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.0 / PERSONAL CONSOLE",1450,56,1,MUTED);}
+static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 6.1 / PERSONAL CONSOLE",1450,56,1,MUTED);}
 static void draw_ai32(int t){
  nova_header("AI COMPANION / MEMORY STUDIO",t);
  panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
