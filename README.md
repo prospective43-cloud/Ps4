@@ -2,7 +2,7 @@
 
 NOVA is a controller-first native PS4 homebrew shell plus two web companions: an AI Studio backed by a private server, and a Wave player using YouTube's official embedded player.
 
-## Current release: 6.0
+## Current release: 6.1
 
 ### Native PS4 package
 - Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
@@ -10,7 +10,7 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 - Home, AI Studio, Wave Music, Library and Settings sections.
 - Purple / cyan / magenta visual identity and animated starfield.
 - Six-item settings navigation and local preference toggles.
-- CI builds and validates the PS4 PKG.
+- Native HTTPS GET/POST transport using OpenOrbis SceNet/SceSsl/SceHttp with platform certificate verification left enabled.\n- AI Studio includes a backend connectivity probe (Cross on the first AI Studio row).\n- CI builds and validates the PS4 PKG.
 
 ### Web companions
 - `web/ai.html`: AI chat UI with conversation continuity and saved-memory controls.
@@ -19,7 +19,7 @@ NOVA is a controller-first native PS4 homebrew shell plus two web companions: an
 
 ## Important architecture boundary
 
-The PS4 PKG is a native C framebuffer application. It does not currently contain a browser/WebView or HTTPS networking layer. Therefore the web companions are separate pages and are not yet embedded inside the PS4 package. Open them from a compatible browser, or use them on a phone while NOVA runs on the console. Do not assume playback from the companion is routed to the PS4.
+The PS4 PKG is a native C framebuffer application. It now has a native HTTPS transport layer, but does not contain an embedded browser/WebView. The web companions are separate pages and are not yet embedded inside the PS4 package. Open them from a compatible browser, or use them on a phone while NOVA runs on the console. Do not assume playback from the companion is routed to the PS4.
 
 The Wave companion uses YouTube's official embedded player. It does not extract audio, bypass ads, or provide background playback. YouTube availability and restrictions remain controlled by YouTube.
 
