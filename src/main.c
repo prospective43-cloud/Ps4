@@ -271,12 +271,29 @@ static void draw_library32(int t){
  int values[]={nexus_chats,nexus_memories,nexus_tracks,nexus_playlists,0};
  for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);char count[24];snprintf(count,sizeof(count),"%d",values[i]);txt(count,x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt(i==4?"SYNC WITH R1 ON HOME":"LIVE NEXUS COUNTS",x+36,y+190,1,MUTED);}
 }
+static int nova_file_exists(const char *path){FILE *f=fopen(path,"r");if(!f)return 0;fclose(f);return 1;}
 static void draw_settings32(int t){
- setting_states[0]=nexus_status;setting_states[2]="PHONE COMPANION";setting_states[5]="NOVA LINK 6.3";
- nova_header("SETTINGS / CONTROL CENTER",t);
- const char *n[]={"NOVA ACCOUNT / NETWORK","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 6.2"};
- for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(setting_states[i],1320,y+40,1,(i==selected_row)?CYAN:MUTED);}
- txt("SYSTEM STATUS / R1 ON HOME OR WAVE TO SYNC",100,1000,1,CYAN);
+ nova_header("SETTINGS / SYSTEM STATUS",t);
+ panel(70,150,1780,190,PANEL,PURPLE);
+ txt("NOVA LINK",110,184,2,CYAN);
+ txt(nexus_status,110,238,2,strstr(nexus_status,"ONLINE")?GREEN:PINK);
+ txt(nova_file_exists("/data/nova/backend.token")?"DEVICE TOKEN: SAVED":"DEVICE TOKEN: NOT PAIRED",110,292,1,WHITE);
+ panel(70,370,850,220,PANEL,LINE);
+ txt("NETWORK CONFIGURATION",110,410,2,WHITE);
+ txt(nova_file_exists("/data/nova/backend.url")?"BACKEND URL FILE: PRESENT":"BACKEND URL FILE: MISSING",110,466,1,CYAN);
+ txt("PATH: /DATA/NOVA/BACKEND.URL",110,510,1,MUTED);
+ panel(960,370,890,220,PANEL,LINE);
+ txt("STARTUP DIAGNOSTICS",1000,410,2,WHITE);
+ txt("BOOT TRACE: /DATA/NOVA/BOOT.LOG",1000,466,1,CYAN);
+ txt("FETCH THIS FILE OVER FTP IF STARTUP FAILS",1000,510,1,MUTED);
+ panel(70,630,1780,260,PANEL,LINE);
+ txt("FEATURE STATUS",110,672,2,PURPLE);
+ txt("AI REQUESTS: NATIVE HTTPS TO PHONE BACKEND",110,730,1,WHITE);
+ txt("WAVE / YOUTUBE: OFFICIAL PLAYER IN PHONE BROWSER",110,770,1,WHITE);
+ txt("EMBEDDED WEBVIEW: NOT IN THIS BUILD",110,810,1,PINK);
+ txt("NATIVE YOUTUBE AUDIO: NOT IMPLEMENTED",980,730,1,PINK);
+ txt("CONTROLLER: DUALSHOCK 4 / R1 REFRESHES LINK",980,770,1,CYAN);
+ txt("R1: SYNC STATUS     CIRCLE: BACK",980,810,1,MUTED);
 }
 
 int main(){
@@ -306,7 +323,7 @@ int main(){
    if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
   }else{
    if(pressed&ORBIS_PAD_BUTTON_CIRCLE){opened=0;selected_row=0;}
-   if(page!=1){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
+   if(page!=1&&page!=4){if(pressed&ORBIS_PAD_BUTTON_UP)move_selection(-1,page);if(pressed&ORBIS_PAD_BUTTON_DOWN)move_selection(1,page);}
    if(page==2){
     if(pressed&ORBIS_PAD_BUTTON_R1)sync_nexus();
    }else if(page==1){
