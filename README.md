@@ -1,28 +1,41 @@
-# NOVA for PS4
+# NOVA for PlayStation 4
 
-A native homebrew project targeting PlayStation 4, with a long-term goal of combining cloud AI chat, music streaming, controller-first navigation, and locally saved conversations and playlists.
+NOVA is a controller-first native PS4 homebrew project. Its visual direction is a premium midnight interface with cyan, violet and magenta accents.
 
-## Target environment
+## Current build: 0.1.0 preview
 
-- Console: PS4 Fat
-- Firmware target: 11.50 (testing required)
-- Jailbreak environment: GoldHEN 2.4b18 or compatible
+- Native 1920x1080 framebuffer renderer using OpenOrbis VideoOut.
+- DualShock 4 navigation using the PS4 Pad API.
+- Five navigable sections: Home, AI Studio, Wave Music, Library and Settings.
+- Animated starfield and card-based dashboard.
+- GitHub Actions workflow that builds and validates a PKG, then uploads it as an artifact.
 
-## Project status
+## Build status and compatibility
 
-This repository is at the project-bootstrap stage. No installable PKG or working PS4 build is available yet.
+The project targets a PS4 Fat running firmware 11.50 with a compatible GoldHEN environment. The CI build must complete successfully, and the resulting PKG must still be tested on the actual console. This repository does not claim hardware validation yet.
 
-## Planned milestones
+## Build locally
 
-1. Establish a reproducible homebrew build pipeline.
-2. Build and test a minimal native PS4 application.
-3. Add a controller-friendly user interface.
-4. Add cloud AI through a backend service. Provider secrets must stay on the backend, never inside the PKG.
-5. Add supported music-streaming sources and local playlists.
-6. Package, test, and document installation on the target console.
+Requires the OpenOrbis toolchain, LLVM clang/lld, and GNU make. Set `OO_PS4_TOOLCHAIN` to the SDK directory, then run:
 
-## Important notes
+```sh
+make pkg
+```
 
-- Firmware and toolchain compatibility must be verified on real hardware.
-- Streaming services must be used in accordance with their terms and licensing.
-- Background playback after leaving the app is not assumed to be supported.
+## Controls
+
+- D-pad left/right/up/down: move between sections.
+- Circle: return to Home.
+- Cross: reserved for opening the selected module in a later UI milestone.
+
+## Roadmap
+
+1. Validate the native shell and package on real PS4 hardware.
+2. Add real page-specific screens and text entry.
+3. Add a secure cloud AI gateway. API keys must remain server-side.
+4. Add legal music-stream integrations and local playlists.
+5. Add persistent chat history, settings and library storage.
+
+## Security
+
+Never commit API keys, passwords, private tokens, or personal credentials to this repository or to a PKG.
