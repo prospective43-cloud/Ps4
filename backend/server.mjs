@@ -52,9 +52,14 @@ const safeEqual = (a,b) => {
   const x=Buffer.from(String(a)), y=Buffer.from(String(b));
   return x.length===y.length && timingSafeEqual(x,y);
 };
-function authorized(req) {
-  if (!TOKEN) { const ip=req.socket.remoteAddress||""; return ip==="127.0.0.1"||ip==="::1"||ip==="::ffff:127.0.0.1"; }
-  return safeEqual((req.headers.authorization||"").replace(/^Bearer\s+/i,""),TOKEN);
+async function authorized(req) {
+  const supplied=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+  if (TOKEN && safeEqual(supplied,TOKEN)) return true;
+  if (!TOKEN) { const ip=req.socket.remoteAddress||""; if(ip==="127.0.0.1"||ip==="::1"||ip==="::ffff:127.0.0.1") return true; }
+  if (!supplied || supplied.length>256) return false;
+  const digest=hashToken(supplied);
+  const store=await loadStore();
+  return store.devices.some(device=>safeEqual(device.tokenHash,digest)&&device.revoked!==true);
 }
 async function body(req) {
   let raw="", size=0;
