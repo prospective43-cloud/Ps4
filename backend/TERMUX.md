@@ -19,6 +19,7 @@ From the `Ps4/backend` folder:
 
 ```sh
 export PORT=8787
+export NOVA_DISCOVERY_PORT=8788
 export NOVA_DATA_DIR="$HOME/.nova-data"
 mkdir -p "$NOVA_DATA_DIR"
 if [ ! -s "$NOVA_DATA_DIR/device-token.txt" ]; then
@@ -31,7 +32,7 @@ ip route get 1.1.1.1
 node server.mjs
 ```
 
-Keep Termux running. The service listens on the phone Wi-Fi interface. The generated device token authorizes the PS4 companion connection. It is not an OpenAI API key and it is reused after Termux restarts.
+Keep Termux running. The service listens on the phone Wi-Fi interface and answers NOVA LAN discovery probes on UDP port 8788. Allow local-network UDP traffic in your phone firewall if you use one. The PS4 can now discover this phone automatically when you press R1 to sync; `/data/nova/backend.url` is only a manual fallback if your router blocks broadcast traffic. The generated device token authorizes the PS4 companion connection. It is not an OpenAI API key and it is reused after Termux restarts.
 
 ## Sign in
 On the same phone, open Chrome and visit:
@@ -45,5 +46,5 @@ The OAuth callback is a loopback URL on the same phone. The app generates and sa
 ## Important limits
 - OpenAI currently documents ChatGPT plan usage for eligible Plus and Pro accounts in open-source/local apps. Free-plan sign-in may identify the account but does not guarantee permission to use plan usage. If permission is not granted, NOVA cannot send AI requests using the ChatGPT plan.
 - Sign-in does not grant access to ChatGPT conversations or ChatGPT memory.
-- The PS4 native AI screen can send prompts from the DualShock 4 to this phone service and display the answer. In PS4 FTP, create `/data/nova/backend.url` containing the phone Wi-Fi address and port (for example `http://192.168.0.100:8787/`). This URL is the local network address of your phone service, not an API key. Do not create `backend.token` manually. On the phone AI Studio, enter the admin token and press **GENERATE PS4 PAIR CODE**. On the PS4 open AI Studio, use the D-pad to enter the six digits shown on the phone, then press Triangle. NOVA claims the one-time code, receives a separate 256-bit device token, and saves it to `/data/nova/backend.token`. The code expires after three minutes and can be used once. You can view and revoke paired devices in the phone dashboard. After pairing, the native keyboard sends AI prompts with the device-specific token. Other controls: Square deletes one character, L2 switches case, L1 deletes, R1 syncs the latest phone-side response, L3 starts a new conversation, and R3 clears the unsent prompt. The phone companion is still used for ChatGPT sign-in, model selection and saved-memory management.
+- The PS4 native AI screen can send prompts from the DualShock 4 to this phone service and display the answer. The PS4 first tries LAN discovery (UDP 8788) when you press R1 or send a prompt. If your router blocks broadcast packets, use FTP to create `/data/nova/backend.url` containing the phone Wi-Fi address and port (for example `http://192.168.0.100:8787/`). This URL is the local network address of your phone service, not an API key. Do not create `backend.token` manually. On the phone AI Studio, enter the admin token and press **GENERATE PS4 PAIR CODE**. On the PS4 open AI Studio, use the D-pad to enter the six digits shown on the phone, then press Triangle. NOVA claims the one-time code, receives a separate 256-bit device token, and saves it to `/data/nova/backend.token`. The code expires after three minutes and can be used once. You can view and revoke paired devices in the phone dashboard. After pairing, the native keyboard sends AI prompts with the device-specific token. Other controls: Square deletes one character, L2 switches case, L1 deletes, R1 syncs the latest phone-side response, L3 starts a new conversation, and R3 clears the unsent prompt. The phone companion is still used for ChatGPT sign-in, model selection and saved-memory management.
 - Do not expose this local server to the public internet. Keep it on your trusted home network.
