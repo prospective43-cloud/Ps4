@@ -46,7 +46,7 @@ async function body(req) {
 async function loadStore() {
   await mkdir(DATA_DIR,{recursive:true});
   try { return JSON.parse(await readFile(STORE,"utf8")); }
-  catch { return { memories: [], conversations: [] }; }
+  catch { return { memories: [], conversations: [], wave: [] }; }
 }
 async function saveStore(store) {
   await mkdir(DATA_DIR,{recursive:true});
@@ -74,6 +74,8 @@ const server=http.createServer(async(req,res)=>{
     }
     if(url.pathname==="/health" && req.method==="GET") return json(res,200,{ok:true,service:"NOVA",version:"1.1.0",chatgptSignIn:true,aiConfigured:Boolean(AI_KEY),youtubeSearchConfigured:Boolean(YT_KEY)});
     if(!authorized(req)) return json(res,401,{error:"Unauthorized. Configure NOVA_TOKEN on the server and send it as a Bearer token."});
+    if(url.pathname==="/api/wave/library"&&req.method==="GET"){ const store=await loadStore(); return json(res,200,{tracks:store.wave||[]}); }
+    if(url.pathname==="/api/wave/library"&&req.method==="PUT"){ const b=await body(req); if(!Array.isArray(b.tracks))return json(res,400,{error:"tracks array required"}); const tracks=b.tracks.slice(0,200).filter(x=>x&&typeof x.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(x.id)).map(x=>({id:x.id,title:String(x.title||"Untitled").slice(0,180),channel:String(x.channel||"").slice(0,120),thumbnail:String(x.thumbnail||"").slice(0,600)})); const store=await loadStore();store.wave=tracks;await saveStore(store);return json(res,200,{tracks:store.wave,saved:true}); }
     if(url.pathname==="/api/native/latest"&&req.method==="GET"){
       const store=await loadStore();const conversation=store.conversations[0];
       if(!conversation)return json(res,200,{available:false,title:"",answer:"No NOVA conversation yet.",updatedAt:null});
@@ -130,7 +132,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==="/api/youtube/search" && req.method==="GET"){
       if(!YT_KEY) return json(res,503,{error:"Set YOUTUBE_DATA_API_KEY to enable official YouTube search."});
       const q=url.searchParams.get("q")||""; if(!q.trim()) return json(res,400,{error:"Search query required"});
-      const u=new URL("https://www.googleapis.com/youtube/v3/search"); u.searchParams.set("part","snippet");u.searchParams.set("type","video");u.searchParams.set("videoCategoryId","10");u.searchParams.set("maxResults","10");u.searchParams.set("q",q);u.searchParams.set("key",YT_KEY);
+      const u=new URL("https://www.googleapis.com/youtube/v3/search"); u.searchParams.set("part","snippet");u.searchParams.set("type","video");u.searchParams.set("videoCategoryId","10");u.searchParams.set("maxResults","15");u.searchParams.set("q",q);u.searchParams.set("key",YT_KEY);
       const r=await fetch(u);const d=await r.json();if(!r.ok)return json(res,502,{error:d.error?.message||"YouTube search failed"});
       return json(res,200,{items:(d.items||[]).map(x=>({id:x.id?.videoId,title:x.snippet?.title,channel:x.snippet?.channelTitle,thumbnail:x.snippet?.thumbnails?.medium?.url}))});
     }
