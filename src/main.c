@@ -127,7 +127,76 @@ static void draw_music(int tick){
  txt("NOTE: ONLINE MUSIC PROVIDER IS NOT YET CONNECTED.",72,930,1,PINK);
  txt("NOVA  /  WAVE MUSIC",1510,990,1,MUTED);
 }
+
+static int selected_row=0;
+static void nova_header(const char *name,int tick){background(tick);logo(58,42);txt("NOVA",142,52,3,WHITE);txt(name,360,66,2,CYAN);rect(360,100,1480,2,LINE);txt("NOVA 3.2 / PERSONAL CONSOLE",1450,56,1,MUTED);}
+static void draw_ai32(int t){
+ nova_header("AI COMPANION / MEMORY STUDIO",t);
+ panel(54,142,440,850,PANEL,LINE);txt("YOUR COMPANION",90,184,2,CYAN);txt("LONG-TERM MEMORY",90,244,2,WHITE);
+ const char *m[]={"PROFILE AND PREFERENCES","PROJECTS AND GOALS","IMPORTANT CONVERSATIONS","MUSIC TASTE","PRIVATE NOTES"};
+ for(int i=0;i<5;i++){int y=310+i*105;panel(82,y,380,78,PANEL2,i==selected_row?PURPLE:LINE);txt(m[i],104,y+29,1,i==selected_row?WHITE:MUTED);}
+ panel(530,142,1320,620,PANEL,PURPLE);txt("A CONVERSATION THAT CAN CONTINUE",580,190,2,WHITE);
+ panel(580,246,1160,112,PANEL2,LINE);txt("NOVA MEMORY ENGINE",610,270,1,CYAN);txt("Persistent memory requires your own secure AI connection.",610,310,2,WHITE);
+ panel(580,388,1160,112,PANEL2,LINE);txt("YOUR CONTROL",610,412,1,PINK);txt("Review, edit, export or erase stored memories.",610,452,2,WHITE);
+ panel(580,548,1160,150,(RGB){25,18,48},PURPLE);txt("CHAT INPUT / PROVIDER CONNECTION",610,578,1,CYAN);txt("AI SERVICE NOT CONNECTED IN THIS BUILD",610,630,2,PINK);
+ panel(530,792,1320,200,PANEL,LINE);txt("MEMORY SAFETY",580,830,2,CYAN);txt("No API keys in the PKG. Private memory belongs in encrypted",580,882,2,MUTED);txt("backend or user-controlled storage, not a public repository.",580,922,2,MUTED);
+}
+static void draw_music32(int t){
+ nova_header("WAVE MUSIC / YOUTUBE MUSIC",t);
+ panel(54,142,1180,760,PANEL,PURPLE);txt("YOUR SOUNDTRACK",100,188,3,WHITE);panel(100,260,350,350,(RGB){28,14,54},PURPLE);
+ for(int i=0;i<7;i++){int q=i*22;rect(130+q,290+q,290-q*2,290-q*2,(i&1)?PURPLE:PINK);}
+ txt("YOUTUBE",530,290,2,CYAN);txt("MUSIC",530,342,4,WHITE);txt("PROVIDER: NOT CONNECTED",530,414,2,PINK);
+ txt("Search, playback and queue need an authorized",530,490,2,MUTED);txt("YouTube Music playback integration.",530,526,2,MUTED);
+ panel(530,610,590,82,PANEL2,CYAN);txt("CONNECT PROVIDER",560,638,2,WHITE);
+ panel(100,690,1020,140,PANEL2,LINE);txt("PLAYER CONTROLS",140,720,1,CYAN);txt("PREVIOUS   PLAY / PAUSE   NEXT",140,770,2,WHITE);
+ panel(1270,142,580,760,PANEL,LINE);txt("YOUR MIX",1320,190,3,WHITE);txt("ARTIST SHORTCUTS",1320,260,1,CYAN);
+ const char *a[]={"EMINEM","RIHANNA","THE WEEKND","LINKIN PARK","DAFT PUNK"};
+ for(int i=0;i<5;i++){int y=320+i*92;panel(1310,y,490,68,PANEL2,i==selected_row?PURPLE:LINE);txt(a[i],1340,y+24,2,i==selected_row?WHITE:MUTED);}
+ txt("YOUTUBE MUSIC IS NOT STREAMING YET",80,960,2,PINK);
+}
+static void draw_library32(int t){
+ nova_header("LIBRARY / YOUR COLLECTION",t);
+ const char *n[]={"SAVED AI CONVERSATIONS","MEMORY COLLECTION","WAVE PLAYLISTS","FAVORITE ARTISTS","RECENT ACTIVITY"};
+ for(int i=0;i<5;i++){int x=70+(i%3)*610,y=170+(i/3)*360;panel(x,y,560,290,PANEL,i==selected_row?PURPLE:LINE);txt("0",x+36,y+35,3,CYAN);txt(n[i],x+36,y+115,2,WHITE);txt("COLLECTION NOT POPULATED",x+36,y+190,1,MUTED);}
+}
+static void draw_settings32(int t){
+ nova_header("SETTINGS / CONTROL CENTER",t);
+ const char *n[]={"AI PROVIDER","MEMORY AND PRIVACY","YOUTUBE MUSIC","VISUAL EXPERIENCE","CONTROLLER AND INPUT","ABOUT NOVA 3.2"};
+ for(int i=0;i<6;i++){int y=150+i*135;panel(90,y,1720,100,PANEL,i==selected_row?PURPLE:LINE);txt(n[i],140,y+36,2,i==selected_row?WHITE:MUTED);txt(i==1?"USER CONTROLLED":i==2?"NOT CONNECTED":i==0?"NOT CONNECTED":"CONFIGURABLE",1320,y+40,1,CYAN);}
+}
+
 int main(){
+ int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
+ int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
+ int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
+ int rc=init_video();if(rc){close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 1;}
+ int page=0,opened=0;uint32_t previous=0;int64_t frame=1;selected_row=0;
+ for(;;){
+  OrbisPadData d={0};if(pad>=0)scePadReadState(pad,&d);
+  uint32_t b=d.buttons,pressed=b&~previous;previous=b;
+  if(!opened){
+   if(pressed&ORBIS_PAD_BUTTON_LEFT)page=(page+4)%5;
+   if(pressed&ORBIS_PAD_BUTTON_RIGHT)page=(page+1)%5;
+   if(pressed&ORBIS_PAD_BUTTON_UP)page=(page+4)%5;
+   if(pressed&ORBIS_PAD_BUTTON_DOWN)page=(page+1)%5;
+   if(pressed&ORBIS_PAD_BUTTON_CROSS){opened=1;selected_row=0;}
+  }else{
+   if(pressed&ORBIS_PAD_BUTTON_CIRCLE)opened=0;
+   if(pressed&ORBIS_PAD_BUTTON_UP)selected_row=(selected_row+4)%5;
+   if(pressed&ORBIS_PAD_BUTTON_DOWN)selected_row=(selected_row+1)%5;
+  }
+  if(!opened)draw_home((int)frame,page);
+  else if(page==1)draw_ai32((int)frame);
+  else if(page==2)draw_music32((int)frame);
+  else if(page==3)draw_library32((int)frame);
+  else if(page==4)draw_settings32((int)frame);
+  else draw_home((int)frame,page);
+  if(opened){panel(1600,950,230,58,PANEL2,LINE);txt("O BACK",1640,970,1,WHITE);}
+  if(flip(frame)!=0)break;frame++;
+ }
+ close_video();if(pad>=0)scePadClose(pad);if(us)sceUserServiceTerminate();return 0;
+}
+
  int uid=-1,pad=-1;OrbisUserServiceInitializeParams up;up.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
  int us=sceUserServiceInitialize(&up)==0;if(us)sceUserServiceGetInitialUser(&uid);
  int ps=scePadInit()==0;if(ps&&uid>=0)pad=scePadOpen(uid,ORBIS_PAD_PORT_TYPE_STANDARD,0,0);
