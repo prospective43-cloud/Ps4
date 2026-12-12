@@ -85,7 +85,7 @@ static void draw_home(int tick,int page){
  panel(420,616,448,270,PANEL,CYAN);rect(420,616,448,5,CYAN);txt("01 / INTELLIGENCE",456,654,2,CYAN);txt("AI STUDIO",456,710,3,WHITE);txt("Cloud chat, model choice",456,762,2,MUTED);txt("and saved conversations.",456,794,2,MUTED);
  panel(892,616,448,270,PANEL,PURPLE);rect(892,616,448,5,PURPLE);txt("02 / SOUND",928,654,2,PURPLE);txt("WAVE MUSIC",928,710,3,WHITE);txt("Discover streams and keep",928,762,2,MUTED);txt("your playlists in one place.",928,794,2,MUTED);
  panel(1364,616,494,270,PANEL,PINK);rect(1364,616,494,5,PINK);txt("03 / COLLECTION",1400,654,2,PINK);txt("YOUR LIBRARY",1400,710,3,WHITE);txt("A home for your saved",1400,762,2,MUTED);txt("sessions and favorites.",1400,794,2,MUTED);
- txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA PREVIEW BUILD  0.1.0",1530,956,1,MUTED);
+ txt("L1 / R1 OR LEFT / RIGHT TO NAVIGATE",420,956,1,MUTED);txt("NOVA 3.2 / EXPANDED EDITION",1530,956,1,MUTED);
 }
 
 static const char *TRACKS[][2]={
