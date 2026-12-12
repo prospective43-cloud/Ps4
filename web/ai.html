@@ -23,7 +23,7 @@ async function checkAccount(){
 async function checkLinkHealth(){
  if(!base()){el("linkHealth").textContent="Backend URL missing.";return}
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
- try{const r=await fetch(base()+"/health",{signal:controller.signal,cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Health check failed");el("linkHealth").textContent="ONLINE · NOVA "+(d.version||"")+" · AI "+(d.aiConfigured?"CONFIGURED":"NOT CONFIGURED")+" · YOUTUBE "+(d.youtubeSearchConfigured?"READY":"NOT CONFIGURED")+" · PAIRING "+((d.features||[]).includes("one-time-device-pairing")?"READY":"UNAVAILABLE");}
+ try{const r=await fetch(base()+"/health",{signal:controller.signal,cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Health check failed");el("linkHealth").textContent="ONLINE · NOVA "+(d.version||"")+" · AI "+(d.aiConfigured?"CONFIGURED":"NOT CONFIGURED")+" · YOUTUBE "+(d.youtubeSearchConfigured?"READY":"NOT CONFIGURED")+" · PAIRING "+((d.features||[]).includes("one-time-device-pairing")?"READY":"UNAVAILABLE")+" · LAN DISCOVERY "+((d.discoveryEnabled&&d.discoveryPort)?"UDP "+d.discoveryPort:"OFF");}
  catch(e){el("linkHealth").textContent=e.name==="AbortError"?"Backend check timed out after 5 seconds.":("OFFLINE · "+e.message)}
  finally{clearTimeout(timer)}
 }
